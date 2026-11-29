@@ -10,6 +10,9 @@ export interface Settings {
   glass_ml: number;
   timezone: string;
   onboarded_at: string | null;
+  // Gentle exercises (0002). Optional on the device: absent until she changes them or the server sends them.
+  offer_more?: boolean;           // "Offer me a little more when I'm ready"; off by default, Momig only ever asks
+  exercise_notice_at?: string | null; // when she read the one-time safety notice
   updated_at: string;
   server_updated_at?: string;
 }
@@ -24,8 +27,14 @@ interface EntryBase {
 }
 export interface FoodEntry extends EntryBase { food_id: string; name: string; kcal: number | null; source: 'manual' | 'recent' | 'pick' }
 export interface WaterEntry extends EntryBase { water_id: string; ml: number }
-export type MoveKind = 'walk' | 'pram_walk' | 'stretching' | 'postnatal_class' | 'yoga' | 'other';
-export interface MoveEntry extends EntryBase { move_id: string; kind: MoveKind; minutes: number }
+export type MoveKind = 'walk' | 'pram_walk' | 'stretching' | 'postnatal_class' | 'yoga' | 'gentle' | 'other';
+export type Feel = 'too_much' | 'just_right' | 'more';
+export type Level = 1 | 2 | 3;
+export interface MoveEntry extends EntryBase {
+  move_id: string; kind: MoveKind; minutes: number;
+  // a finished gentle exercise routine (absent on other movement)
+  routine_id?: string | null; level?: Level | null; feel?: Feel | null;
+}
 
 export type EntryTable = 'food' | 'water' | 'move';
 export type EntryOf<T extends EntryTable> = T extends 'food' ? FoodEntry : T extends 'water' ? WaterEntry : MoveEntry;
@@ -35,6 +44,7 @@ export interface Profile { user_id: string; email: string; display_name: string;
 
 export const MOVE_KINDS: { value: MoveKind; label: string }[] = [
   { value: 'walk', label: 'Walk' }, { value: 'pram_walk', label: 'Pram walk' }, { value: 'stretching', label: 'Stretching' },
-  { value: 'postnatal_class', label: 'Postnatal class' }, { value: 'yoga', label: 'Yoga' }, { value: 'other', label: 'Other' },
+  { value: 'postnatal_class', label: 'Postnatal class' }, { value: 'yoga', label: 'Yoga' }, { value: 'gentle', label: 'Gentle exercise' },
+  { value: 'other', label: 'Other' },
 ];
 export const moveLabel = (k: MoveKind) => MOVE_KINDS.find(m => m.value === k)?.label ?? 'Movement';

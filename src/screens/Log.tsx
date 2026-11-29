@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Sheet, Field, Chip, useToast } from '../ui/ui';
 import { useMe, type Me } from '../ui/me';
+import { routineById, LEVEL_LABEL } from '../lib/routines';
+import { FEELS } from './Exercises';
 import { addEntry, updateEntry, deleteEntry, restoreEntry, getState } from '../lib/store';
 import { QUICK_PICKS } from '../lib/foods';
 import { recentFoods, dayData, glassesOf } from '../lib/calc';
 import { todayKey, toLocalInput, fromLocalInput, formatTime } from '../lib/time';
-import { MOVE_KINDS, type EntryTable, type FoodEntry, type MoveEntry, type MoveKind, type WaterEntry } from '../lib/types';
+import { MOVE_KINDS, type EntryTable, type FoodEntry, type MoveEntry, type MoveKind, type WaterEntry, type Feel } from '../lib/types';
 import { addGlass, removeGlass } from './Today';
 
 export function LogSheets({ open, onClose }: { open: { kind: EntryTable; id?: string } | null; onClose: () => void }) {
@@ -85,7 +87,9 @@ const MINUTES = [5, 10, 15, 20, 30, 45];
 function MoveForm({ me, id, onDone }: { me: Me; id?: string; onDone: () => void }) {
   const toast = useToast(); const tz = me.settings.timezone;
   const cur = id ? (getState().move[id] as MoveEntry | undefined) : undefined;
+  const routine = routineById(cur?.routine_id);
   const [kind, setKind] = useState<MoveKind>(cur?.kind ?? 'walk');
+  const [feel, setFeel] = useState<Feel | null>(cur?.feel ?? null);
   const [mins, setMins] = useState(String(cur?.minutes ?? 20));
   const [when, setWhen] = useState(toLocalInput(cur?.at ?? new Date(), tz));
   const [err, setErr] = useState<string | null>(null);
@@ -93,14 +97,19 @@ function MoveForm({ me, id, onDone }: { me: Me; id?: string; onDone: () => void 
     e.preventDefault(); setErr(null);
     const m = Number(mins); if (!Number.isInteger(m) || m < 1 || m > 600) return setErr('Minutes should be between 1 and 600.');
     let at: string; try { at = parseWhen(when, tz); } catch (e: any) { return setErr(e.message); }
-    if (cur) { updateEntry('move', cur.move_id, { kind, minutes: m, at }); toast('Saved'); }
+    if (cur && routine) { updateEntry('move', cur.move_id, { minutes: m, at, feel }); toast('Saved'); }
+    else if (cur) { updateEntry('move', cur.move_id, { kind, minutes: m, at }); toast('Saved'); }
     else { addEntry('move', { kind, minutes: m, at }); toast('Nice, movement logged'); }
     onDone();
   };
   return (
     <form onSubmit={save} style={{ display: 'contents' }}>
-      <div className="field"><span className="field-label">What did you do?</span>
-        <div className="chips" role="radiogroup" aria-label="Kind of movement">{MOVE_KINDS.map(k => <Chip key={k.value} on={kind === k.value} onClick={() => setKind(k.value)}>{k.label}</Chip>)}</div></div>
+      {routine ? <>
+        <p style={{ margin: 0 }}><strong>{routine.title}</strong> <span className="muted small">· gentle exercise, {LEVEL_LABEL[routine.level].toLowerCase()}</span></p>
+        <div className="field"><span className="field-label">How did it feel? <em>optional</em></span>
+          <div className="chips">{FEELS.map(f => <Chip key={f.value} on={feel === f.value} onClick={() => setFeel(feel === f.value ? null : f.value)}>{f.label}</Chip>)}</div></div>
+      </> : <div className="field"><span className="field-label">What did you do?</span>
+        <div className="chips" role="radiogroup" aria-label="Kind of movement">{MOVE_KINDS.map(k => <Chip key={k.value} on={kind === k.value} onClick={() => setKind(k.value)}>{k.label}</Chip>)}</div></div>}
       <div className="field"><span className="field-label">How long?</span>
         <div className="chips">{MINUTES.map(m => <Chip key={m} on={mins === String(m)} onClick={() => setMins(String(m))}>{m} min</Chip>)}</div>
         <input aria-label="Minutes" inputMode="numeric" value={mins} onChange={e => setMins(e.target.value.replace(/[^\d]/g, '').slice(0, 3))} style={{ maxWidth: '8rem' }} />

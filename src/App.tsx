@@ -11,6 +11,7 @@ import { Week } from './screens/Week';
 import { Settings } from './screens/Settings';
 import { LogSheets } from './screens/Log';
 import { Banners } from './screens/Banners';
+import { ExerciseLibrary, RoutinePage } from './screens/Exercises';
 
 const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
   { id: 'today', label: 'Today', icon: <IToday /> },
@@ -31,6 +32,8 @@ function Shell() {
   return (
     <NavCtx.Provider value={{ tab, setTab, push, pop, openLog }}>
       {top?.name === 'all' && <AllEntries onBack={pop} />}
+      {top?.name === 'exercises' && <ExerciseLibrary onBack={pop} />}
+      {top?.name === 'routine' && <RoutinePage key={stack.length + top.id} id={top.id} onBack={pop} />}
       <main className="main" hidden={!!top}>
         <Banners />
         {tab === 'today' && <Today />}

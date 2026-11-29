@@ -196,3 +196,15 @@ input::placeholder { color: #A8959C; }
   #root { box-shadow: 0 0 0 1px var(--line); background: var(--cream); }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Gentle exercises (part of Movement, sage) */
+.card.gentle { display: flex; flex-direction: column; gap: .7rem; border-color: var(--sage-m); }
+.gentle-pick { display: flex; align-items: flex-start; gap: 12px; text-align: left; width: 100%; padding: .25rem 0; }
+.gentle-pick .row-main { gap: 2px; }
+.gentle-pick .small { color: var(--ink-2); }
+.steps { margin: 0; padding: .875rem 1rem .875rem 2.25rem; display: flex; flex-direction: column; gap: .6rem; }
+.steps li { padding-left: .25rem; line-height: 1.45; }
+.steps li::marker { color: var(--sage-d); font-weight: 800; }
+.notice-list { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: .4rem; color: var(--ink-2); }
+.timer { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--sage); border-color: var(--sage-m); }
+.timer-t { font-size: 1.6rem; font-weight: 800; color: var(--sage-d); font-variant-numeric: tabular-nums; }

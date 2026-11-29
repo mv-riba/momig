@@ -6,6 +6,7 @@ import { dayData, kcalOf, minutesOf, glassesOf, litresOf, foodNote, timeline, we
 import { todayKey, greeting, longDate, formatTime, zonedParts, addDays, formatDateKey, dateKey } from '../lib/time';
 import { addEntry, deleteEntry, restoreEntry, nowIso } from '../lib/store';
 import type { Settings } from '../lib/types';
+import { GentleCard } from './Exercises';
 
 const RING_C = 2 * Math.PI * 52;
 const fmt = (n: number) => n.toLocaleString('en-GB');
@@ -104,6 +105,8 @@ export function Today() {
           </div>
         </div>
       )}
+
+      {s.track_move && <GentleCard />}
 
       {(s.track_food || s.track_move) && (
         <div className="quick">
