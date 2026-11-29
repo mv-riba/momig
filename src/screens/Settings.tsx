@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { useMe } from '../ui/me';
+import { useMe, useNav } from '../ui/me';
 import { SwitchRow, Field, Row, Disclaimer, useConfirm, useToast, Note } from '../ui/ui';
-import { IFood, IWater, IMove } from '../ui/icons';
+import { IFood, IWater, IMove, IChevron } from '../ui/icons';
 import { updateSettings, updateName, signOut, deleteAccount, isRemote, useStore } from '../lib/store';
 import { syncNow, syncDiagnostics, lastSyncError } from '../lib/sync';
 import { guessTimezone, isValidTimezone } from '../lib/time';
@@ -22,7 +22,7 @@ function NumberSetting({ label, hint, value, min, max, optional, onSave, placeho
 }
 
 export function Settings() {
-  const me = useMe(); const confirm = useConfirm(); const toast = useToast();
+  const me = useMe(); const nav = useNav(); const confirm = useConfirm(); const toast = useToast();
   const lastSynced = useStore(s => s.lastSyncedAt); const waiting = useStore(s => s.outbox.length);
   const [name, setName] = useState(me?.name ?? '');
   const [diag, setDiag] = useState<string | null>(null);
@@ -66,6 +66,14 @@ export function Settings() {
         <div className="card two">
           <NumberSetting label="Glasses a day" value={s.water_goal} min={1} max={30} onSave={v => updateSettings({ water_goal: v! })} />
           <NumberSetting label="ml each" value={s.glass_ml} min={50} max={1000} onSave={v => updateSettings({ glass_ml: v! })} />
+        </div>
+      </>}
+
+      {s.track_move && <>
+        <h2>Movement</h2>
+        <div className="card list">
+          <Row title="Gentle exercises" sub="Short routines, and one suggestion a day on Today" onClick={() => nav.push({ name: 'exercises' })} right={<IChevron size={18} />} />
+          <SwitchRow title="Offer me a little more when I’m ready" sub="Only after you say a routine felt like you could do a bit more. Momig asks first and never changes anything on its own." checked={!!s.offer_more} onChange={v => updateSettings({ offer_more: v })} />
         </div>
       </>}
 

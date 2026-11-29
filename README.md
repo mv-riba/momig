@@ -15,7 +15,7 @@ npm run build      # production bundle in dist/ (cloud mode, from momig.config.j
 Database checks (needs a local Postgres; no Supabase required):
 
 ```bash
-PGHOST=… PGPORT=… PGUSER=… supabase/tests/run.sh   # stub → migrations → 0001_init.test.sql; every line must end in "t"
+PGHOST=… PGPORT=… PGUSER=… supabase/tests/run.sh   # stub → migrations → every *.test.sql; every line must end in "t"
 ```
 
 ## Architecture
@@ -34,6 +34,7 @@ Same as Bebig, with the lessons from Bebig's QA applied from day one.
 ## Going live
 
 1. **Database** (Marija, in the SQL editor): run `supabase/migrations/0001_init.sql` once on the Momig project. It creates profiles, settings, food/water/move entries, app_settings and entitlements with RLS, size limits, immutable `created_by`/`created_at` and `delete_my_account()`.
+   Then run `supabase/migrations/0002_gentle_exercises.sql` (gentle exercises: routine, level and feeling on move entries; `offer_more` and `exercise_notice_at` on settings) before the app version that uses it goes live.
 2. **Auth** (Supabase → Authentication):
    - URL configuration: site URL `https://momig.app`, and add `https://momig.app` to the redirect allow list.
    - SMTP: Resend, sender `no-reply@mail.momig.app` (or the verified domain), name "Momig".

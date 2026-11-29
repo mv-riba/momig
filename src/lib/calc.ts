@@ -2,6 +2,7 @@
 // and the conditions for the few gentle notes she can switch off.
 import type { FoodEntry, WaterEntry, MoveEntry, Settings } from './types';
 import { moveLabel } from './types';
+import { routineById } from './routines';
 import { dateKey, addDays, todayKey, zonedParts, weekdayIndex } from './time';
 
 export interface DayData { food: FoodEntry[]; water: WaterEntry[]; move: MoveEntry[] }
@@ -32,7 +33,7 @@ export function timeline(d: DayData, s: Pick<Settings, 'track_food' | 'track_wat
   const items: TimelineItem[] = [];
   if (s.track_food) for (const f of d.food) items.push({ kind: 'food', id: f.food_id, at: f.at, title: f.name, sub: s.hide_numbers ? 'Food' : f.kcal != null ? `${f.kcal} kcal` : 'Food' });
   if (s.track_water) for (const w of d.water) items.push({ kind: 'water', id: w.water_id, at: w.at, title: 'Glass of water', sub: `${w.ml} ml` });
-  if (s.track_move) for (const m of d.move) items.push({ kind: 'move', id: m.move_id, at: m.at, title: moveLabel(m.kind), sub: `${m.minutes} min` });
+  if (s.track_move) for (const m of d.move) items.push({ kind: 'move', id: m.move_id, at: m.at, title: routineById(m.routine_id)?.title ?? moveLabel(m.kind), sub: m.routine_id ? `Gentle exercise · ${m.minutes} min` : `${m.minutes} min` });
   return items.sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id));
 }
 
@@ -47,7 +48,7 @@ export function recentFoods(food: FoodEntry[], now = Date.now(), max = 6): { nam
   return out;
 }
 
-export interface WeekDay { key: string; label: string; today: boolean; kcal: number; foods: number; glasses: number; minutes: number; outside: boolean }
+export interface WeekDay { key: string; label: string; today: boolean; kcal: number; foods: number; glasses: number; minutes: number; outside: boolean; gentle: number }
 const WD = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 /** The last 7 days, oldest first, ending today. */
 export function week(all: DayData, tz: string, today = todayKey(tz)): WeekDay[] {
@@ -55,7 +56,7 @@ export function week(all: DayData, tz: string, today = todayKey(tz)): WeekDay[] 
   for (let i = 6; i >= 0; i--) {
     const key = addDays(today, -i); const d = dayData(all, key, tz);
     days.push({ key, label: WD[weekdayIndex(key)], today: i === 0, kcal: kcalOf(d.food), foods: d.food.length, glasses: glassesOf(d.water), minutes: minutesOf(d.move),
-      outside: d.move.some(m => m.kind === 'walk' || m.kind === 'pram_walk') });
+      outside: d.move.some(m => m.kind === 'walk' || m.kind === 'pram_walk'), gentle: d.move.filter(m => m.kind === 'gentle').length });
   }
   return days;
 }
@@ -63,7 +64,8 @@ export function week(all: DayData, tz: string, today = todayKey(tz)): WeekDay[] 
 /** Small wins: only good news, only counted days (no streaks, nothing to lose). */
 export function smallWins(days: WeekDay[], s: Pick<Settings, 'track_food' | 'track_water' | 'track_move' | 'water_goal'>): string[] {
   const wins: string[] = []; const n = (k: number) => `${k} day${k === 1 ? '' : 's'}`;
-  if (s.track_move) { const out = days.filter(d => d.outside).length; if (out) wins.push(`You got outside on ${n(out)} this week.`); else { const m = days.filter(d => d.minutes).length; if (m) wins.push(`You moved on ${n(m)} this week.`); } }
+  if (s.track_move) { const out = days.filter(d => d.outside).length; if (out) wins.push(`You got outside on ${n(out)} this week.`); else { const m = days.filter(d => d.minutes).length; if (m) wins.push(`You moved on ${n(m)} this week.`); }
+    const g = days.filter(d => d.gentle).length; if (g) wins.push(`You took a gentle moment on ${n(g)}.`); }
   if (s.track_water) { const g = days.filter(d => d.glasses >= s.water_goal).length; if (g) wins.push(`You reached your water goal on ${n(g)}.`); }
   if (s.track_food) { const f = days.filter(d => d.foods).length; if (f >= 3) wins.push(`You found time to log meals on ${n(f)}.`); }
   return wins;

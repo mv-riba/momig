@@ -32,9 +32,12 @@ export interface State {
   accounts: Record<string, LocalAccount>; // local mode only (by email); Supabase Auth replaces this
   saveError: string | null;      // IndexedDB refused a save (shown as a warning)
   reauth: string | null;         // the server session ended: sign in again (nothing on the device is lost)
+  gentle: GentleDay | null;      // today's gentle moment on this phone: "Another one" taps and "Not today"
 }
+/** Device-only and per day: a new day starts fresh. */
+export interface GentleDay { day: string; offset: number; hidden: boolean }
 
-const META_KEYS = ['session', 'profiles', 'settings', 'outbox', 'failed', 'lastSyncedAt', 'accounts'] as const;
+const META_KEYS = ['session', 'profiles', 'settings', 'outbox', 'failed', 'lastSyncedAt', 'accounts', 'gentle'] as const;
 type MetaKey = typeof META_KEYS[number];
 
 export const uuid = () => (crypto as any).randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
@@ -44,7 +47,7 @@ export const nowIso = () => new Date().toISOString();
 
 const empty = (): State => ({
   loaded: false, session: null, profiles: {}, settings: {}, food: {}, water: {}, move: {}, outbox: [], failed: [],
-  lastSyncedAt: null, initialPullDone: false, accounts: {}, saveError: null, reauth: null,
+  lastSyncedAt: null, initialPullDone: false, accounts: {}, saveError: null, reauth: null, gentle: null,
 });
 
 let state: State = empty();
@@ -70,6 +73,7 @@ export async function initStore(p: Persist, beforeReady?: () => void) {
     food: loaded.food || {}, water: loaded.water || {}, move: loaded.move || {},
     session: meta.session ?? null, profiles: meta.profiles ?? {}, settings: meta.settings ?? {},
     outbox: meta.outbox ?? [], failed: meta.failed ?? [], lastSyncedAt: meta.lastSyncedAt ?? null, accounts: meta.accounts ?? {},
+    gentle: meta.gentle ?? null,
   };
   beforeReady?.(); // e.g. start sync, so cloud sign-in is set up before any screen can use it
   emit();
@@ -266,6 +270,10 @@ export function updateSettings(patch: Partial<Omit<Settings, 'user_id' | 'update
   setMeta('settings', { ...state.settings, [uid]: next });
   queue('settings', next, 'settings');
 }
+/** Today's gentle moment on this phone (offset = "Another one" taps). Yesterday's state doesn't carry over. */
+export const gentleDay = (day: string, s: State = state): GentleDay => s.gentle?.day === day ? s.gentle : { day, offset: 0, hidden: false };
+export function setGentleDay(day: string, patch: Partial<Omit<GentleDay, 'day'>>) { setMeta('gentle', { ...gentleDay(day), ...patch, day }); }
+
 export function updateName(display_name: string) {
   const uid = currentUserId(); if (!uid) return;
   const p: Profile = { ...state.profiles[uid], user_id: uid, email: state.session!.email, display_name: display_name.trim().slice(0, 80), updated_at: nowIso() };
