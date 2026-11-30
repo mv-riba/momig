@@ -152,8 +152,6 @@ input::placeholder { color: #A8959C; }
 .glasses { display: grid; grid-template-columns: repeat(var(--cols, 8), minmax(0, 1.9rem)); gap: 6px; margin-top: .6rem; }
 .glass { width: 100%; aspect-ratio: 19 / 24; border-radius: 4px 4px 9px 9px; border: 2px solid var(--sky-m); }
 .glass.full { border-color: var(--sky-d); background: var(--sky); }
-.quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
-.quick .btn { padding: 0 .4rem; font-size: .9rem; }
 .timeline { list-style: none; margin: 0; padding: 0; position: relative; }
 .timeline::before { content: ""; position: absolute; left: 15px; top: 18px; bottom: 18px; width: 2px; background: var(--line); }
 .tl { display: grid; grid-template-columns: 32px 3.4rem minmax(0, 1fr); align-items: center; gap: 8px; padding: .3rem 0; width: 100%; text-align: left; position: relative; min-height: 2.75rem; }
