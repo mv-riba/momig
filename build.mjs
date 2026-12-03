@@ -51,7 +51,8 @@ function writeHtml(meta) {
   const html = fs.readFileSync('index.html', 'utf8').replace('<!--CSS-->', css ? `<link rel="stylesheet" href="./${css}">` : '').replace('<!--JS-->', `<script type="module" src="./${js}"></script>`)
     // Content-Security-Policy: scripts only from this site (+ Turnstile's script and frame when CAPTCHA is on);
     // network only to this site, the Supabase project and (read-only, for walks) Bebig's (no Realtime: Momig polls, so no wss://)
-    .replace('__CONNECT_SRC__', remote ? [new URL(supabaseUrl).origin, bebig && new URL(bebig.supabaseUrl).origin].filter(Boolean).join(' ') : '')
+    // (+ Open Food Facts, for packaged food search)
+    .replace('__CONNECT_SRC__', [remote && new URL(supabaseUrl).origin, bebig && new URL(bebig.supabaseUrl).origin, 'https://world.openfoodfacts.org'].filter(Boolean).join(' '))
     .replaceAll('__CAPTCHA_SRC__', turnstileSiteKey || bebig?.turnstileSiteKey ? 'https://challenges.cloudflare.com' : '');
   fs.writeFileSync(path.join(out, 'index.html'), html);
   // service worker precache list + versioned cache name

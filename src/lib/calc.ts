@@ -48,6 +48,21 @@ export function recentFoods(food: FoodEntry[], now = Date.now(), max = 6): { nam
   return out;
 }
 
+/** "Again today?": what she had yesterday and hasn't had today, one per name, closest to this time of day first. */
+export function repeatFoods(food: FoodEntry[], tz: string, now = Date.now(), max = 6): { name: string; kcal: number | null; portion: FoodEntry['portion'] }[] {
+  const today = dateKey(new Date(now), tz); const yesterday = addDays(today, -1);
+  const had = new Set(food.filter(f => dateKey(f.at, tz) === today).map(f => f.name.trim().toLowerCase()));
+  const mins = (d: Date) => { const p = zonedParts(d, tz); return p.h * 60 + p.mi; };
+  const nowMin = mins(new Date(now));
+  const seen = new Set<string>(); const out: { name: string; kcal: number | null; portion: FoodEntry['portion']; d: number }[] = [];
+  for (const f of food.filter(f => dateKey(f.at, tz) === yesterday)) {
+    const k = f.name.trim().toLowerCase(); if (had.has(k) || seen.has(k)) continue; seen.add(k);
+    const d = Math.abs(mins(new Date(f.at)) - nowMin);
+    out.push({ name: f.name.trim(), kcal: f.kcal, portion: f.portion ?? null, d: Math.min(d, 1440 - d) });
+  }
+  return out.sort((a, b) => a.d - b.d).slice(0, max).map(({ d: _d, ...r }) => r);
+}
+
 export interface WeekDay { key: string; label: string; today: boolean; kcal: number; foods: number; glasses: number; minutes: number; outside: boolean; gentle: number }
 const WD = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 /** The last 7 days, oldest first, ending today. */

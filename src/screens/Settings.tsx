@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useMe, useNav } from '../ui/me';
 import { SwitchRow, Field, Row, Disclaimer, useConfirm, useToast, Note } from '../ui/ui';
-import { IFood, IWater, IMove, IChevron } from '../ui/icons';
+import { IFood, IWater, IMove, IChevron, IStar } from '../ui/icons';
 import { PlusBadge } from '../ui/plus';
 import { disconnectBebig } from '../lib/bebig';
-import { updateSettings, updateName, signOut, deleteAccount, isRemote, useStore, myBebigLink } from '../lib/store';
+import { updateSettings, updateName, signOut, deleteAccount, isRemote, useStore, myBebigLink, favourites, removeFavourite, saveFavourite } from '../lib/store';
 import { syncNow, syncDiagnostics, lastSyncError } from '../lib/sync';
 import { guessTimezone, isValidTimezone } from '../lib/time';
 
@@ -25,6 +25,7 @@ function NumberSetting({ label, hint, value, min, max, optional, onSave, placeho
 export function Settings() {
   const me = useMe(); const nav = useNav(); const confirm = useConfirm(); const toast = useToast();
   const bebig = useStore(s => myBebigLink(s));
+  const favs = useStore(s => favourites(s));
   const lastSynced = useStore(s => s.lastSyncedAt); const waiting = useStore(s => s.outbox.length);
   const [name, setName] = useState(me?.name ?? '');
   const [diag, setDiag] = useState<string | null>(null);
@@ -61,6 +62,13 @@ export function Settings() {
             <SwitchRow title="Gentle under/over notes" sub={s.kcal_goal ? 'A short note on Today, never a warning' : 'Only when a goal is set'} checked={s.gentle_notes} disabled={!s.kcal_goal} onChange={v => updateSettings({ gentle_notes: v })} />
           </>}
         </div>
+        <h2>Favourite foods</h2>
+        <div className="card list">
+          {favs.length ? favs.map(f => <Row key={f.name} title={<><IStar size={15} /> {f.name}</>} sub={!s.hide_numbers && f.kcal != null ? `${f.kcal} kcal` : undefined}
+            right={<button className="link small" onClick={() => { removeFavourite(f.name); toast(`${f.name} removed from favourites`, { label: 'Undo', run: () => saveFavourite(f) }); }}>Remove</button>} />)
+            : <Row title="No favourites yet" sub="When you log food, tick “Save as a favourite”. Then it’s one tap." />}
+        </div>
+        <p className="tiny muted">Food data: USDA FoodData Central (public domain) and <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL). Calories from them are estimates.</p>
       </>}
 
       {s.track_water && <>

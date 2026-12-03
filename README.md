@@ -36,6 +36,7 @@ Same as Bebig, with the lessons from Bebig's QA applied from day one.
 1. **Database** (Marija, in the SQL editor): run `supabase/migrations/0001_init.sql` once on the Momig project. It creates profiles, settings, food/water/move entries, app_settings and entitlements with RLS, size limits, immutable `created_by`/`created_at` and `delete_my_account()`.
    Then run `supabase/migrations/0002_gentle_exercises.sql` (gentle exercises: routine, level and feeling on move entries; `offer_more` and `exercise_notice_at` on settings) before the app version that uses it goes live.
    Then run `supabase/migrations/0003_bebig_walks.sql` (walks from Bebig: a `source` column on move entries). Until it has run, walks brought in from Bebig wait on the phone and are retried every 5 minutes.
+   Then run `supabase/migrations/0004_food_db.sql` (food database: new food sources, `portion` on food entries, `favourite_foods` on settings) before the app version that uses it goes live.
 2. **Auth** (Supabase → Authentication):
    - URL configuration: site URL `https://momig.app`, and add `https://momig.app` to the redirect allow list.
    - SMTP: Resend, sender `no-reply@mail.momig.app` (or the verified domain), name "Momig".
@@ -56,6 +57,14 @@ Settings → Movement → Walks from Bebig. She signs in to Bebig there; Momig t
 
 It needs **Bebig Plus or the Bebig + Momig bundle**, and is free during early access (until 1 Jan 2027, `early_access_until`). Momig Plus alone doesn't include it. Rules: `src/lib/plans.ts`; Plus UI (Bebig's crown and honey): `src/ui/plus.tsx`. The check runs in the app (Momig's server can't see Bebig's plans), like Bebig's own extras. Walks already brought in always stay.
 
+## Food data
+
+- **Built in: USDA FoodData Central** (public domain), for everyday and home-cooked food. `public/foods-usda.json` holds only names, kcal per 100 g and one typical portion. The app loads it on first use, searches it on the phone (nothing is sent while she types), and the service worker keeps it for offline use. To make or refresh it, download the **Survey (FNDDS)** CSV from fdc.nal.usda.gov → Download Datasets (SR Legacy can be added as a second folder), unzip, then run `node --import tsx scripts/usda-foods.mjs <folder> [folder…]`. Without the file, search just shows her own and quick-pick foods.
+- **Packaged food: Open Food Facts** (ODbL), searched only when she taps *Search packaged food* (`src/lib/off.ts`). Their search is rate-limited, so never per keystroke.
+- **Rough portions** (only when numbers are shown): Small 0.6×, Medium = the typical portion (USDA's, or the product's serving; else 100 g), Large 1.5×. kcal rounded to 5 and labelled as an estimate. With Hide numbers she just picks the food.
+- **Favourites** (up to 30, kept in her settings so they reach her other phones) and **Again today?** (what she had yesterday and not yet today, closest to this time of day) log with one tap, with Undo.
+- The credit line for both sources is in the food sheet and Settings → Food.
+
 ## Not in the MVP yet
 
-AI advisor, buying the Bebig + Momig bundle, Momig Plus features and an in-app export (the privacy policy says to email for a copy until then).
+AI advisor (and AI calorie estimates from a description, planned for Momig Plus), buying the Bebig + Momig bundle, Momig Plus features and an in-app export (the privacy policy says to email for a copy until then).
