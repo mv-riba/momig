@@ -33,7 +33,7 @@ export function timeline(d: DayData, s: Pick<Settings, 'track_food' | 'track_wat
   const items: TimelineItem[] = [];
   if (s.track_food) for (const f of d.food) items.push({ kind: 'food', id: f.food_id, at: f.at, title: f.name, sub: s.hide_numbers ? 'Food' : f.kcal != null ? `${f.kcal} kcal` : 'Food' });
   if (s.track_water) for (const w of d.water) items.push({ kind: 'water', id: w.water_id, at: w.at, title: 'Glass of water', sub: `${w.ml} ml` });
-  if (s.track_move) for (const m of d.move) items.push({ kind: 'move', id: m.move_id, at: m.at, title: routineById(m.routine_id)?.title ?? moveLabel(m.kind), sub: m.routine_id ? `Gentle exercise · ${m.minutes} min` : `${m.minutes} min` });
+  if (s.track_move) for (const m of d.move) items.push({ kind: 'move', id: m.move_id, at: m.at, title: routineById(m.routine_id)?.title ?? moveLabel(m.kind), sub: m.routine_id ? `Gentle exercise · ${m.minutes} min` : m.source === 'bebig' ? `${m.minutes} min · from Bebig` : `${m.minutes} min` });
   return items.sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id));
 }
 
@@ -46,6 +46,21 @@ export function recentFoods(food: FoodEntry[], now = Date.now(), max = 6): { nam
     seen.add(k); out.push({ name: f.name.trim(), kcal: f.kcal }); if (out.length >= max) break;
   }
   return out;
+}
+
+/** "Again today?": what she had yesterday and hasn't had today, one per name, closest to this time of day first. */
+export function repeatFoods(food: FoodEntry[], tz: string, now = Date.now(), max = 6): { name: string; kcal: number | null; portion: FoodEntry['portion'] }[] {
+  const today = dateKey(new Date(now), tz); const yesterday = addDays(today, -1);
+  const had = new Set(food.filter(f => dateKey(f.at, tz) === today).map(f => f.name.trim().toLowerCase()));
+  const mins = (d: Date) => { const p = zonedParts(d, tz); return p.h * 60 + p.mi; };
+  const nowMin = mins(new Date(now));
+  const seen = new Set<string>(); const out: { name: string; kcal: number | null; portion: FoodEntry['portion']; d: number }[] = [];
+  for (const f of food.filter(f => dateKey(f.at, tz) === yesterday)) {
+    const k = f.name.trim().toLowerCase(); if (had.has(k) || seen.has(k)) continue; seen.add(k);
+    const d = Math.abs(mins(new Date(f.at)) - nowMin);
+    out.push({ name: f.name.trim(), kcal: f.kcal, portion: f.portion ?? null, d: Math.min(d, 1440 - d) });
+  }
+  return out.sort((a, b) => a.d - b.d).slice(0, max).map(({ d: _d, ...r }) => r);
 }
 
 export interface WeekDay { key: string; label: string; today: boolean; kcal: number; foods: number; glasses: number; minutes: number; outside: boolean; gentle: number }

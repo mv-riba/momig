@@ -1,6 +1,7 @@
 /* Momig: Bebig's layout and components, recoloured blush pink with butter-yellow (food), sky (water) and sage (movement).
    Sizes of controls and labels are in rem, so large text (130–160 %) grows them too (Bebig QA S1). */
 :root {
+  --plus: #C29A3D; --plus-d: #80601C; --plus-l: #FAF0D6; --plus-xl: #FDF9EE; /* Plus: Bebig's honey and crown */
   --cream: #FCF4F5; --cream-2: #F6E6E9; --card: #FFFFFF; --ink: #3A2A30; --ink-2: #5C4850; --muted: #7D6870; --line: #F0DDE2;
   --accent: #D97F98; --accent-d: #B4566F; --accent-dd: #8F3F55; --accent-l: #FBE4EA; --accent-xl: #FDF0F3; --blush: #E8A0B4;
   --butter: #FFF3CF; --butter-l: #FFF8E3; --butter-m: #F2D98C; --butter-d: #9A720F; --butter-ring: #C99A1E;
@@ -152,8 +153,6 @@ input::placeholder { color: #A8959C; }
 .glasses { display: grid; grid-template-columns: repeat(var(--cols, 8), minmax(0, 1.9rem)); gap: 6px; margin-top: .6rem; }
 .glass { width: 100%; aspect-ratio: 19 / 24; border-radius: 4px 4px 9px 9px; border: 2px solid var(--sky-m); }
 .glass.full { border-color: var(--sky-d); background: var(--sky); }
-.quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
-.quick .btn { padding: 0 .4rem; font-size: .9rem; }
 .timeline { list-style: none; margin: 0; padding: 0; position: relative; }
 .timeline::before { content: ""; position: absolute; left: 15px; top: 18px; bottom: 18px; width: 2px; background: var(--line); }
 .tl { display: grid; grid-template-columns: 32px 3.4rem minmax(0, 1fr); align-items: center; gap: 8px; padding: .3rem 0; width: 100%; text-align: left; position: relative; min-height: 2.75rem; }
@@ -208,3 +207,19 @@ input::placeholder { color: #A8959C; }
 .notice-list { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: .4rem; color: var(--ink-2); }
 .timer { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--sage); border-color: var(--sage-m); }
 .timer-t { font-size: 1.6rem; font-weight: 800; color: var(--sage-d); font-variant-numeric: tabular-nums; }
+
+/* Plus (as in Bebig): the crown and honey mean a paid plan */
+.badge { display: inline-flex; align-items: center; gap: 3px; font-size: .72rem; font-weight: 800; line-height: 1; padding: .22rem .45rem; border-radius: 999px; margin-left: .4rem; vertical-align: middle; }
+.plus-badge { background: var(--plus-l); color: var(--plus-d); }
+.plus-ic { color: var(--plus); flex: none; }
+.row-ic.plus-ic { background: var(--plus-l); color: var(--plus-d); }
+.plus-lock { background: var(--plus-xl); border-color: var(--plus-l); display: flex; flex-direction: column; gap: .5rem; }
+.plus-lock header { display: flex; align-items: center; gap: .5rem; } .plus-lock h3 { flex: 1; margin: 0; }
+.plus-lock p { margin: 0; }
+.plus-link { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; }
+.plus-link svg { color: var(--plus); }
+.plus-note { display: flex; align-items: flex-start; gap: .5rem; margin: .5rem 0; }
+.plus-note .badge { margin-left: 0; flex: none; margin-top: 1px; }
+.check-row input { width: 1.25rem; height: 1.25rem; accent-color: var(--sage-d); flex: none; }
+.food-results { padding: 0; margin: .25rem 0; } .food-results .row { min-height: 3rem; }
+.chip svg { color: var(--accent-d); flex: none; }

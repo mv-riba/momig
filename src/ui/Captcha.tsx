@@ -26,8 +26,9 @@ function loadTurnstile(): Promise<void> {
 
 export const captchaEnabled = () => !!(config.turnstileSiteKey && config.supabaseUrl);
 
-/** Renders the Turnstile widget. `action` names the protected form; bump `resetSignal` after each submit (tokens are single-use). */
-export function Captcha({ action, resetSignal, onToken }: { action: 'signin' | 'signup' | 'reset'; resetSignal: number; onToken(token: string | null): void }) {
+/** Renders the Turnstile widget. `action` names the protected form; bump `resetSignal` after each submit (tokens are single-use).
+ *  `siteKey`: another app's widget (Bebig's, for connecting Bebig); Momig's own by default. */
+export function Captcha({ action, resetSignal, onToken, siteKey }: { action: 'signin' | 'signup' | 'reset'; resetSignal: number; onToken(token: string | null): void; siteKey?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const id = useRef<string | null>(null);
   const cb = useRef(onToken); cb.current = onToken;
@@ -39,7 +40,7 @@ export function Captcha({ action, resetSignal, onToken }: { action: 'signin' | '
     loadTurnstile().then(() => {
       if (gone || !box.current || !window.turnstile) return;
       id.current = window.turnstile.render(box.current, {
-        sitekey: config.turnstileSiteKey, action, theme: 'light', size: 'flexible',
+        sitekey: siteKey || config.turnstileSiteKey, action, theme: 'light', size: 'flexible',
         callback: (t: string) => { setFailed(false); cb.current(t); },
         'expired-callback': () => cb.current(null),
         'timeout-callback': () => cb.current(null),
@@ -51,7 +52,7 @@ export function Captcha({ action, resetSignal, onToken }: { action: 'signin' | '
       if (id.current && window.turnstile) { try { window.turnstile.remove(id.current); } catch { /* already gone */ } }
       id.current = null;
     };
-  }, [action]);
+  }, [action, siteKey]);
 
   useEffect(() => {
     if (!resetSignal || !id.current || !window.turnstile) return;

@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   if (e.request.mode === 'navigate') {
     // The app itself: answer from this version's precache with no network wait, so opening the app
-    // (especially the Android app) shows Bebig straight away instead of a blank screen.
+    // (especially the Android app) shows Momig straight away instead of a blank screen.
     if (url.pathname === '/' || url.pathname === '/index.html') {
       e.respondWith(caches.open(CACHE).then(c => c.match('/index.html')).then(hit => hit || fetch(e.request, { cache: 'no-cache' })));
       return;

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { startSync } from './lib/sync';
 import { initStore } from './lib/store';
+import { startWalkImport } from './lib/bebig';
 import { indexedDbPersist, memoryPersist } from './lib/idb';
 import { reloadHeld, reloadWhenAllowed } from './lib/reload';
 import './styles.css';
@@ -15,7 +16,7 @@ if (framed) {
 } else {
   createRoot(document.getElementById('root')!).render(<App />);
   // sync starts once the device's copy is loaded, and before the first screen can sign in
-  initStore(typeof indexedDB !== 'undefined' ? indexedDbPersist() : memoryPersist(), startSync);
+  initStore(typeof indexedDB !== 'undefined' ? indexedDbPersist() : memoryPersist(), () => { startSync(); startWalkImport(); });
 }
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

@@ -108,13 +108,6 @@ export function Today() {
 
       {s.track_move && <GentleCard />}
 
-      {(s.track_food || s.track_move) && (
-        <div className="quick">
-          {s.track_food && <button className="btn soft" onClick={() => nav.openLog('food')}><IFood size={18} /> Food</button>}
-          {s.track_move && <button className="btn soft" onClick={() => nav.openLog('move')}><IMove size={18} /> Movement</button>}
-        </div>
-      )}
-
       {!!on.length && <>
         <div className="sec-head"><h2>Today</h2></div>
         {items.length ? <>

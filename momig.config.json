@@ -3,5 +3,10 @@
   "supabaseAnonKey": "sb_publishable_U9O1kK8nlArWP0WOJwBu1A_A4BiB1x_",
   "domain": "momig.app",
   "turnstileSiteKey": "",
-  "earlyAccessUntil": "2026-12-31T22:00:00Z"
+  "earlyAccessUntil": "2026-12-31T22:00:00Z",
+  "bebig": {
+    "supabaseUrl": "https://ptaujontmqlznnfbofdo.supabase.co",
+    "supabaseAnonKey": "sb_publishable_s51CoM60GWgr_Vx2sp1Zvw_7yToOeVv",
+    "turnstileSiteKey": "0x4AAAAAAGOgJRyfeH6IVJzK"
+  }
 }
