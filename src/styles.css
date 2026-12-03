@@ -223,3 +223,23 @@ input::placeholder { color: #A8959C; }
 .check-row input { width: 1.25rem; height: 1.25rem; accent-color: var(--sage-d); flex: none; }
 .food-results { padding: 0; margin: .25rem 0; } .food-results .row { min-height: 3rem; }
 .chip svg { color: var(--accent-d); flex: none; }
+
+/* ---------- History: week stepper, tappable bars, calendar, day page ---------- */
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.stepper strong { font-size: 1.05rem; text-align: center; flex: 1; }
+.icon-btn:disabled { opacity: .3; }
+button.bar { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; border-radius: 8px; }
+button.bar.future { opacity: .35; cursor: default; }
+.cal { padding: .625rem; display: flex; flex-direction: column; gap: 2px; }
+.cal-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-head span { text-align: center; font-size: .72rem; font-weight: 700; color: var(--muted); padding: .25rem 0; }
+.cal-cell { min-height: 3rem; border-radius: 10px; background: none; border: 0; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ink); font-variant-numeric: tabular-nums; }
+button.cal-cell:not(:disabled):hover { background: var(--accent-xl); }
+.cal-cell.today { box-shadow: inset 0 0 0 2px var(--accent); font-weight: 800; }
+.cal-cell:disabled { color: var(--muted); opacity: .45; }
+.cal-dots { display: flex; gap: 3px; min-height: 6px; }
+.cal-dots i, .cal-key i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.dot-food { background: var(--butter-ring); } .dot-water { background: var(--sky-d); } .dot-move { background: var(--sage-d); }
+.cal-key { display: flex; justify-content: center; gap: 1rem; } .cal-key span { display: inline-flex; align-items: center; gap: 5px; }
+.add-row { display: flex; flex-wrap: wrap; gap: .5rem; } .add-row .btn { flex: 1; min-width: 7.5rem; display: inline-flex; gap: 6px; align-items: center; justify-content: center; }
+.day-nav { display: flex; justify-content: space-between; margin-top: -.5rem; } .day-nav .link { gap: 2px; }

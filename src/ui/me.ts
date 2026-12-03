@@ -14,7 +14,7 @@ export function useMe(): Me | null {
 }
 
 export type Tab = 'today' | 'week' | 'settings';
-export type Route = { name: 'all' } | { name: 'exercises' } | { name: 'routine'; id: string } | { name: 'bebig' };
-export interface Nav { tab: Tab; setTab(t: Tab): void; push(r: Route): void; pop(): void; openLog(kind: EntryTable, id?: string): void }
+export type Route = { name: 'all' } | { name: 'exercises' } | { name: 'routine'; id: string } | { name: 'bebig' } | { name: 'day'; key: string };
+export interface Nav { tab: Tab; setTab(t: Tab): void; push(r: Route): void; pop(): void; openLog(kind: EntryTable, id?: string, day?: string): void }
 export const NavCtx = createContext<Nav>(null as any);
 export const useNav = () => useContext(NavCtx);

@@ -3,7 +3,7 @@
 import type { FoodEntry, WaterEntry, MoveEntry, Settings } from './types';
 import { moveLabel } from './types';
 import { routineById } from './routines';
-import { dateKey, addDays, todayKey, zonedParts, weekdayIndex } from './time';
+import { dateKey, addDays, todayKey, zonedParts, weekdayIndex, parseKey, monthName, pad, daysInMonth, zonedToUtc } from './time';
 
 export interface DayData { food: FoodEntry[]; water: WaterEntry[]; move: MoveEntry[] }
 export const inDay = <T extends { at: string }>(rows: T[], key: string, tz: string) => rows.filter(r => dateKey(r.at, tz) === key);
@@ -63,27 +63,67 @@ export function repeatFoods(food: FoodEntry[], tz: string, now = Date.now(), max
   return out.sort((a, b) => a.d - b.d).slice(0, max).map(({ d: _d, ...r }) => r);
 }
 
-export interface WeekDay { key: string; label: string; today: boolean; kcal: number; foods: number; glasses: number; minutes: number; outside: boolean; gentle: number }
+export interface WeekDay { key: string; label: string; today: boolean; future: boolean; kcal: number; foods: number; glasses: number; minutes: number; outside: boolean; gentle: number }
 const WD = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-/** The last 7 days, oldest first, ending today. */
-export function week(all: DayData, tz: string, today = todayKey(tz)): WeekDay[] {
+/** Seven days, oldest first, ending on `end` (today by default). `today` marks today; later days are `future`. */
+export function week(all: DayData, tz: string, end = todayKey(tz), today = end): WeekDay[] {
   const days: WeekDay[] = [];
   for (let i = 6; i >= 0; i--) {
-    const key = addDays(today, -i); const d = dayData(all, key, tz);
-    days.push({ key, label: WD[weekdayIndex(key)], today: i === 0, kcal: kcalOf(d.food), foods: d.food.length, glasses: glassesOf(d.water), minutes: minutesOf(d.move),
+    const key = addDays(end, -i); const d = dayData(all, key, tz);
+    days.push({ key, label: WD[weekdayIndex(key)], today: key === today, future: key > today, kcal: kcalOf(d.food), foods: d.food.length, glasses: glassesOf(d.water), minutes: minutesOf(d.move),
       outside: d.move.some(m => m.kind === 'walk' || m.kind === 'pram_walk'), gentle: d.move.filter(m => m.kind === 'gentle').length });
   }
   return days;
 }
 
 /** Small wins: only good news, only counted days (no streaks, nothing to lose). */
-export function smallWins(days: WeekDay[], s: Pick<Settings, 'track_food' | 'track_water' | 'track_move' | 'water_goal'>): string[] {
+export function smallWins(days: WeekDay[], s: Pick<Settings, 'track_food' | 'track_water' | 'track_move' | 'water_goal'>, when = 'this week'): string[] {
   const wins: string[] = []; const n = (k: number) => `${k} day${k === 1 ? '' : 's'}`;
-  if (s.track_move) { const out = days.filter(d => d.outside).length; if (out) wins.push(`You got outside on ${n(out)} this week.`); else { const m = days.filter(d => d.minutes).length; if (m) wins.push(`You moved on ${n(m)} this week.`); }
+  if (s.track_move) { const out = days.filter(d => d.outside).length; if (out) wins.push(`You got outside on ${n(out)} ${when}.`); else { const m = days.filter(d => d.minutes).length; if (m) wins.push(`You moved on ${n(m)} ${when}.`); }
     const g = days.filter(d => d.gentle).length; if (g) wins.push(`You took a gentle moment on ${n(g)}.`); }
   if (s.track_water) { const g = days.filter(d => d.glasses >= s.water_goal).length; if (g) wins.push(`You reached your water goal on ${n(g)}.`); }
   if (s.track_food) { const f = days.filter(d => d.foods).length; if (f >= 3) wins.push(`You found time to log meals on ${n(f)}.`); }
   return wins;
+}
+
+// ---------- history: weeks, months, days ----------
+/** Monday of the week that holds `key`. */
+export const mondayOf = (key: string) => addDays(key, -weekdayIndex(key));
+/** "1–7 Dec", "29 Dec – 4 Jan 2027" (the year only when it isn't this year or the week spans two). */
+export function weekLabel(monday: string, thisYear: number): string {
+  const sun = addDays(monday, 6); const a = parseKey(monday), b = parseKey(sun);
+  const mon3 = (m: number) => monthName(m).slice(0, 3);
+  const yr = a.y !== b.y || b.y !== thisYear ? ` ${b.y}` : '';
+  if (a.m === b.m) return `${a.d}–${b.d} ${mon3(b.m)}${yr}`;
+  return `${a.d} ${mon3(a.m)}${a.y !== b.y ? ` ${a.y}` : ''} – ${b.d} ${mon3(b.m)}${yr}`;
+}
+/** A month as calendar rows, Monday first: day keys, with null for the blanks before the 1st and after the last day. */
+export function monthGrid(y: number, m: number): (string | null)[][] {
+  const first = `${y}-${pad(m)}-01`; const n = daysInMonth(y, m);
+  const cells: (string | null)[] = [...Array(weekdayIndex(first)).fill(null), ...Array.from({ length: n }, (_, i) => `${y}-${pad(m)}-${pad(i + 1)}`)];
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, r) => cells.slice(r * 7, r * 7 + 7));
+}
+/** Which of her switched-on trackers have something logged on each day (for the calendar dots). */
+export function dayMarks(all: DayData, tz: string, s: Pick<Settings, 'track_food' | 'track_water' | 'track_move'>): Map<string, Set<'food' | 'water' | 'move'>> {
+  const out = new Map<string, Set<'food' | 'water' | 'move'>>();
+  const mark = (at: string, k: 'food' | 'water' | 'move') => { const key = dateKey(at, tz); (out.get(key) ?? out.set(key, new Set()).get(key)!).add(k); };
+  if (s.track_food) for (const f of all.food) mark(f.at, 'food');
+  if (s.track_water) for (const w of all.water) mark(w.at, 'water');
+  if (s.track_move) for (const m of all.move) mark(m.at, 'move');
+  return out;
+}
+/** The first day with anything logged (how far back the history goes), or null. */
+export function firstLoggedDay(all: DayData, tz: string): string | null {
+  let min: string | null = null;
+  for (const r of [...all.food, ...all.water, ...all.move]) if (!min || r.at < min) min = r.at;
+  return min ? dateKey(min, tz) : null;
+}
+/** A new entry on an earlier day: that day at the time it is now (never later than now). */
+export function atOnDay(key: string, tz: string, now = Date.now()): string {
+  const p = zonedParts(new Date(now), tz); const { y, m, d } = parseKey(key);
+  const t = zonedToUtc(y, m, d, p.h, p.mi, tz).getTime();
+  return new Date(Math.min(t, now)).toISOString();
 }
 
 export const hourIn = (tz: string, at = new Date()) => zonedParts(at, tz).h;
