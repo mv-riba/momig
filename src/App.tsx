@@ -13,6 +13,7 @@ import { LogSheets } from './screens/Log';
 import { Banners } from './screens/Banners';
 import { ExerciseLibrary, RoutinePage } from './screens/Exercises';
 import { BebigWalksPage } from './screens/BebigWalks';
+import { DayPage } from './screens/Day';
 
 const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
   { id: 'today', label: 'Today', icon: <IToday /> },
@@ -24,16 +25,17 @@ const tabFromHash = (): Tab => { const h = location.hash.replace('#tab-', ''); r
 function Shell() {
   const [tab, setTabState] = useState<Tab>(tabFromHash);
   const [stack, setStack] = useState<Route[]>([]);
-  const [log, setLog] = useState<{ kind: EntryTable; id?: string } | null>(null);
+  const [log, setLog] = useState<{ kind: EntryTable; id?: string; day?: string } | null>(null);
   const setTab = useCallback((t: Tab) => { setTabState(t); history.replaceState(history.state, '', '#tab-' + t); window.scrollTo(0, 0); }, []);
   const push = useCallback((r: Route) => { setStack(s => [...s, r]); window.scrollTo(0, 0); }, []);
   const pop = useCallback(() => setStack(s => s.slice(0, -1)), []);
-  const openLog = useCallback((kind: EntryTable, id?: string) => setLog({ kind, id }), []);
+  const openLog = useCallback((kind: EntryTable, id?: string, day?: string) => setLog({ kind, id, day }), []);
   const top = stack[stack.length - 1];
   return (
     <NavCtx.Provider value={{ tab, setTab, push, pop, openLog }}>
       {top?.name === 'all' && <AllEntries onBack={pop} />}
       {top?.name === 'exercises' && <ExerciseLibrary onBack={pop} />}
+      {top?.name === 'day' && <DayPage key={top.key} dayKey={top.key} onBack={pop} />}
       {top?.name === 'bebig' && <BebigWalksPage onBack={pop} />}
       {top?.name === 'routine' && <RoutinePage key={stack.length + top.id} id={top.id} onBack={pop} />}
       <main className="main" hidden={!!top}>

@@ -223,3 +223,34 @@ input::placeholder { color: #A8959C; }
 .check-row input { width: 1.25rem; height: 1.25rem; accent-color: var(--sage-d); flex: none; }
 .food-results { padding: 0; margin: .25rem 0; } .food-results .row { min-height: 3rem; }
 .chip svg { color: var(--accent-d); flex: none; }
+
+/* ---------- History: week stepper, tappable bars, calendar, day page ---------- */
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.stepper strong { font-size: 1.05rem; text-align: center; flex: 1; }
+.icon-btn:disabled { opacity: .3; }
+button.bar { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; border-radius: 8px; }
+button.bar.future { opacity: .35; cursor: default; }
+.cal { padding: .875rem; }
+.cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; container-type: inline-size; }
+.cal-wd { font-size: min(.72rem, 4.5cqw); color: var(--muted); padding: 4px 0; }
+.cal-day { aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 600; font-size: min(.92rem, 5.5cqw); font-variant-numeric: tabular-nums; background: none; border: 0; color: var(--ink); }
+.cal-num { width: 1.9rem; height: 1.9rem; display: grid; place-items: center; border-radius: 50%; }
+.cal-day.today .cal-num { color: var(--accent-d); font-weight: 800; box-shadow: inset 0 0 0 2px var(--accent); }
+.cal-day.sel.today .cal-num { box-shadow: none; }
+button.cal-day:not(:disabled):not(.sel):hover { background: var(--accent-xl); }
+.cal-day.sel { background: var(--accent-d); color: #fff; } .cal-day.sel .cal-num { color: #fff; }
+.cal-day.future { color: #CDBFC3; }
+.cal-dots { display: flex; gap: 2px; height: 5px; margin-top: 1px; }
+.dot { width: 5px; height: 5px; border-radius: 50%; display: block; }
+.dot-food { background: var(--butter-ring); } .dot-water { background: var(--sky-d); } .dot-move { background: var(--sage-d); }
+.cal-day.sel .dot { background: #fff; opacity: .85; }
+.cal-key { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; row-gap: 4px; margin-top: 8px; font-size: .74rem; color: var(--muted); } .cal-key span { display: inline-flex; align-items: center; gap: 5px; }
+.center-block { display: flex; margin: .25rem auto 0; }
+.day-summary { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px; }
+.ds { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: .75rem; color: var(--muted); min-width: 0; text-align: center; overflow-wrap: break-word; }
+.ds strong { font-size: 1.25rem; color: var(--ink); }
+.ds-food { background: var(--butter-l); } .ds-food svg { color: var(--butter-d); }
+.ds-water { background: var(--sky); } .ds-water svg { color: var(--sky-d); }
+.ds-move { background: var(--sage); } .ds-move svg { color: var(--sage-d); }
+.add-row { display: flex; flex-wrap: wrap; gap: 8px; } .add-row .btn { flex: 1; min-width: 7.5rem; display: inline-flex; gap: 6px; align-items: center; justify-content: center; }

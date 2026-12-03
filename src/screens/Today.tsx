@@ -13,8 +13,8 @@ const fmt = (n: number) => n.toLocaleString('en-GB');
 
 /** Glasses per row: all on one row up to 10, otherwise even rows of at most 10. */
 export function glassCols(n: number) { return n <= 10 ? Math.max(1, n) : Math.ceil(n / Math.ceil(n / 10)); }
-export function addGlass(s: Settings) { return addEntry('water', { at: nowIso(), ml: s.glass_ml }); }
-/** −1: the latest glass logged today. */
+export function addGlass(s: Settings, at = nowIso()) { return addEntry('water', { at, ml: s.glass_ml }); }
+/** −1: the latest glass logged that day. */
 export function removeGlass(d: DayData) {
   const last = [...d.water].sort((a, b) => b.at.localeCompare(a.at))[0];
   if (last) deleteEntry('water', last.water_id);
@@ -155,7 +155,7 @@ export function Timeline({ items, tz }: { items: TimelineItem[]; tz: string }) {
 
 /** "Show all": today and the six days before it, newest first, each entry tappable to edit or delete. */
 export function AllEntries({ onBack }: { onBack: () => void }) {
-  const me = useMe();
+  const me = useMe(); const nav = useNav();
   if (!me) return null;
   const s = me.settings; const tz = s.timezone; const today = todayKey(tz);
   const days = week(me.all, tz).map(w => w.key).reverse();
@@ -164,7 +164,7 @@ export function AllEntries({ onBack }: { onBack: () => void }) {
       {days.map(k => { const items = timeline(dayData(me.all, k, tz), s); return items.length ? (
         <section key={k}><h2 className="day-head">{k === today ? 'Today' : k === addDays(today, -1) ? 'Yesterday' : formatDateKey(k)}</h2><Timeline items={items} tz={tz} /></section>
       ) : null; })}
-      <p className="small muted center">Showing the last 7 days.</p>
+      <p className="small muted center">Showing the last 7 days. <button className="link small" onClick={() => { onBack(); nav.setTab('week'); }}>Older days are in the Week tab</button></p>
     </Page>
   );
 }

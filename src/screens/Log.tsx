@@ -8,19 +8,23 @@ import { builtInFoods, searchFoods, portionOf, portionText, displayName, SIZES, 
 import { searchPackaged } from '../lib/off';
 import { IStar } from '../ui/icons';
 import { QUICK_PICKS } from '../lib/foods';
-import { recentFoods, repeatFoods, dayData, glassesOf } from '../lib/calc';
-import { todayKey, toLocalInput, fromLocalInput, formatTime } from '../lib/time';
+import { recentFoods, repeatFoods, dayData, glassesOf, atOnDay } from '../lib/calc';
+import { todayKey, toLocalInput, fromLocalInput, formatTime, formatDateKey, dateKey } from '../lib/time';
 import { MOVE_KINDS, MAX_FAVOURITES, type EntryTable, type FoodEntry, type FoodSource, type Portion, type MoveEntry, type MoveKind, type WaterEntry, type Feel } from '../lib/types';
 import { addGlass, removeGlass } from './Today';
 
-export function LogSheets({ open, onClose }: { open: { kind: EntryTable; id?: string } | null; onClose: () => void }) {
+export function LogSheets({ open, onClose }: { open: { kind: EntryTable; id?: string; day?: string } | null; onClose: () => void }) {
   const me = useMe();
-  const title = !open ? '' : open.kind === 'food' ? (open.id ? 'Edit food' : 'Log food') : open.kind === 'move' ? (open.id ? 'Edit movement' : 'Log movement') : 'Water';
+  const tz = me?.settings.timezone ?? 'UTC';
+  // an earlier day (from the Week tab): new entries default to that day; today is just "today"
+  const day = open?.day && me && open.day !== todayKey(tz) ? open.day : undefined;
+  const on = day ? ` · ${formatDateKey(day, 'short')}` : '';
+  const title = !open ? '' : open.kind === 'food' ? (open.id ? 'Edit food' : 'Log food' + on) : open.kind === 'move' ? (open.id ? 'Edit movement' : 'Log movement' + on) : 'Water' + on;
   return (
     <Sheet open={!!open && !!me} onClose={onClose} title={title}>
-      {open && me && (open.kind === 'food' ? <FoodForm key={open.id ?? 'new'} me={me} id={open.id} onDone={onClose} />
-        : open.kind === 'move' ? <MoveForm key={open.id ?? 'new'} me={me} id={open.id} onDone={onClose} />
-        : <WaterPanel me={me} id={open.id} onDone={onClose} />)}
+      {open && me && (open.kind === 'food' ? <FoodForm key={(open.id ?? 'new') + (day ?? '')} me={me} id={open.id} day={day} onDone={onClose} />
+        : open.kind === 'move' ? <MoveForm key={(open.id ?? 'new') + (day ?? '')} me={me} id={open.id} day={day} onDone={onClose} />
+        : <WaterPanel me={me} id={open.id} day={day} onDone={onClose} />)}
     </Sheet>
   );
 }
@@ -46,12 +50,12 @@ function DeleteButton({ table, id, label, onDone }: { table: EntryTable; id: str
   return <button type="button" className="btn danger block" onClick={() => { deleteEntry(table, id); onDone(); toast(`${label} removed`, { label: 'Undo', run: () => restoreEntry(table, id) }); }}>Remove</button>;
 }
 
-function FoodForm({ me, id, onDone }: { me: Me; id?: string; onDone: () => void }) {
+function FoodForm({ me, id, day, onDone }: { me: Me; id?: string; day?: string; onDone: () => void }) {
   const toast = useToast(); const s = me.settings; const tz = s.timezone; const hide = s.hide_numbers;
   const cur = id ? (getState().food[id] as FoodEntry | undefined) : undefined;
   const [name, setName] = useState(cur?.name ?? ''); const [kcal, setKcal] = useState(cur?.kcal != null ? String(cur.kcal) : '');
   const [source, setSource] = useState<FoodSource>(cur?.source ?? 'manual');
-  const [when, setWhen] = useState(toLocalInput(cur?.at ?? new Date(), tz));
+  const [when, setWhen] = useState(toLocalInput(cur?.at ?? (day ? atOnDay(day, tz) : new Date()), tz));
   const [err, setErr] = useState<string | null>(null);
   const [picked, setPicked] = useState<DbFood | null>(null); const [size, setSize] = useState<Size>(cur?.portion ?? 'medium');
   const favs = useStore(st => favourites(st));
@@ -61,7 +65,7 @@ function FoodForm({ me, id, onDone }: { me: Me; id?: string; onDone: () => void 
   useEffect(() => { let on = true; builtInFoods().then(f => { if (on) setDb(f); }); return () => { on = false; }; }, []);
 
   const recent = recentFoods(me.all.food).filter(r => !QUICK_PICKS.some(q => q.name.toLowerCase() === r.name.toLowerCase()) && !isFavourite(r.name));
-  const again = cur ? [] : repeatFoods(me.all.food, tz);
+  const again = cur || day ? [] : repeatFoods(me.all.food, tz); // "Again today?" is about today
   const q = name.trim();
   const typing = !cur && !picked && q.length >= 2;
   const mine = typing ? [...favs.map(f => ({ ...f, fav: true })), ...recent.map(r => ({ ...r, portion: null, fav: false }))].filter(f => f.name.toLowerCase().includes(q.toLowerCase())).slice(0, 4) : [];
@@ -72,7 +76,8 @@ function FoodForm({ me, id, onDone }: { me: Me; id?: string; onDone: () => void 
   const resize = (z: Size) => { setSize(z); if (picked && !hide) setKcal(String(portionOf(picked, z).kcal)); };
   /** One tap: a favourite or yesterday's food is logged now, with Undo. The sheet stays open for the rest of the meal. */
   const quickLog = (f: { name: string; kcal: number | null; portion?: Portion | null }, src: FoodSource) => {
-    const nid = addEntry('food', { name: f.name, kcal: hide ? null : f.kcal, source: src, at: new Date().toISOString(), ...(f.portion ? { portion: f.portion } : {}) });
+    let at: string; try { at = parseWhen(when, tz); } catch (e: any) { return setErr(e.message); } // the day and time in the form
+    const nid = addEntry('food', { name: f.name, kcal: hide ? null : f.kcal, source: src, at, ...(f.portion ? { portion: f.portion } : {}) });
     toast(`${f.name} logged`, { label: 'Undo', run: () => deleteEntry('food', nid) });
   };
   const searchOff = async () => {
@@ -149,14 +154,14 @@ function FoodRow({ f, hide, onPick }: { f: DbFood; hide: boolean; onPick: (f: Db
 }
 
 const MINUTES = [5, 10, 15, 20, 30, 45];
-function MoveForm({ me, id, onDone }: { me: Me; id?: string; onDone: () => void }) {
+function MoveForm({ me, id, day, onDone }: { me: Me; id?: string; day?: string; onDone: () => void }) {
   const toast = useToast(); const tz = me.settings.timezone;
   const cur = id ? (getState().move[id] as MoveEntry | undefined) : undefined;
   const routine = routineById(cur?.routine_id);
   const [kind, setKind] = useState<MoveKind>(cur?.kind ?? 'walk');
   const [feel, setFeel] = useState<Feel | null>(cur?.feel ?? null);
   const [mins, setMins] = useState(String(cur?.minutes ?? 20));
-  const [when, setWhen] = useState(toLocalInput(cur?.at ?? new Date(), tz));
+  const [when, setWhen] = useState(toLocalInput(cur?.at ?? (day ? atOnDay(day, tz) : new Date()), tz));
   const [err, setErr] = useState<string | null>(null);
   const save = (e: React.FormEvent) => {
     e.preventDefault(); setErr(null);
@@ -195,22 +200,24 @@ function MoveForm({ me, id, onDone }: { me: Me; id?: string; onDone: () => void 
   );
 }
 
-function WaterPanel({ me, id, onDone }: { me: Me; id?: string; onDone: () => void }) {
+function WaterPanel({ me, id, day, onDone }: { me: Me; id?: string; day?: string; onDone: () => void }) {
   const toast = useToast(); const s = me.settings; const tz = s.timezone;
-  const d = dayData(me.all, todayKey(tz), tz); const n = glassesOf(d.water);
+  const key = day ?? todayKey(tz);
+  const d = dayData(me.all, key, tz); const n = glassesOf(d.water);
   const glass = id ? (getState().water[id] as WaterEntry | undefined) : undefined;
   if (glass && !glass.deleted_at) return (
     <>
-      <p className="muted">Glass of water at {formatTime(glass.at, tz)} · {glass.ml} ml</p>
+      <p className="muted">Glass of water on {formatDateKey(dateKey(glass.at, tz), 'short')} at {formatTime(glass.at, tz)} · {glass.ml} ml</p>
       <DeleteButton table="water" id={glass.water_id} label="Glass" onDone={onDone} />
     </>
   );
+  const add = () => { addGlass(s, day ? atOnDay(day, tz) : undefined); toast(n + 1 === s.water_goal ? 'Water goal reached' : 'Glass logged'); };
   return (
     <>
-      <p className="muted">{n} of {s.water_goal} glasses today · {s.glass_ml} ml each</p>
+      <p className="muted">{n} of {s.water_goal} glasses {day ? `on ${formatDateKey(day, 'short')}` : 'today'} · {s.glass_ml} ml each</p>
       <div className="btn-row">
         <button className="btn soft" disabled={!n} onClick={() => { const rid = removeGlass(d); if (rid) toast('Glass removed', { label: 'Undo', run: () => restoreEntry('water', rid) }); }}>− 1</button>
-        <button className="btn primary" style={{ flex: 2 }} onClick={() => { addGlass(s); toast(n + 1 === s.water_goal ? 'Water goal reached' : 'Glass logged'); }}>+ 1 glass</button>
+        <button className="btn primary" style={{ flex: 2 }} onClick={add}>+ 1 glass</button>
       </div>
       <button className="link small" style={{ alignSelf: 'center' }} onClick={onDone}>Done</button>
     </>
