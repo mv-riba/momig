@@ -20,6 +20,7 @@ export const IChevron = (p: P) => <S {...p}><path d="M9 5l7 7-7 7" /></S>;
 export const IPlus = (p: P) => <S {...p}><path d="M12 5v14M5 12h14" /></S>;
 // Plus (the same crown as Bebig's): honey (--plus) means a paid plan
 export const ICrown = (p: P) => <S {...p}><path d="M4.2 17.5 3 8.6l4.9 3.6L12 5.5l4.1 6.7L21 8.6l-1.2 8.9z" /><path d="M5 20.5h14" /></S>;
+export const IStar = (p: P) => <S {...p}><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></S>;
 export const ICheck = (p: P) => <S {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></S>;
 export const IMoon = (p: P) => <S {...p}><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></S>;
 

@@ -82,11 +82,11 @@ async function rest(method: string, path: string, body?: any, prefer?: string) {
 }
 
 export const REMOTE: Record<EntryTable, { table: string; id: string; columns: string[] }> = {
-  food: { table: 'food_entries', id: 'food_id', columns: ['food_id', 'created_by', 'at', 'name', 'kcal', 'source', 'created_at', 'updated_at', 'deleted_at'] },
+  food: { table: 'food_entries', id: 'food_id', columns: ['food_id', 'created_by', 'at', 'name', 'kcal', 'source', 'portion', 'created_at', 'updated_at', 'deleted_at'] },
   water: { table: 'water_entries', id: 'water_id', columns: ['water_id', 'created_by', 'at', 'ml', 'created_at', 'updated_at', 'deleted_at'] },
   move: { table: 'move_entries', id: 'move_id', columns: ['move_id', 'created_by', 'at', 'kind', 'minutes', 'routine_id', 'level', 'feel', 'source', 'created_at', 'updated_at', 'deleted_at'] },
 };
-const SETTINGS_COLUMNS = ['user_id', 'track_food', 'track_water', 'track_move', 'kcal_goal', 'gentle_notes', 'hide_numbers', 'water_goal', 'glass_ml', 'timezone', 'onboarded_at', 'offer_more', 'exercise_notice_at', 'updated_at'];
+const SETTINGS_COLUMNS = ['user_id', 'track_food', 'track_water', 'track_move', 'kcal_goal', 'gentle_notes', 'hide_numbers', 'water_goal', 'glass_ml', 'timezone', 'onboarded_at', 'offer_more', 'exercise_notice_at', 'favourite_foods', 'updated_at'];
 // Only columns present on the row are sent, so movement without a routine and settings she hasn't changed
 // don't depend on 0002 having run.
 const pick = (cols: string[], row: any) => Object.fromEntries(cols.filter(c => c in row).map(c => [c, row[c] ?? null]));

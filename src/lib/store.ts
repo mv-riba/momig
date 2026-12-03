@@ -8,7 +8,8 @@
 
 import { useSyncExternalStore, useRef } from 'react';
 import type { Persist } from './idb';
-import type { Settings, FoodEntry, WaterEntry, MoveEntry, EntryTable, EntryOf, Profile } from './types';
+import type { Settings, FoodEntry, WaterEntry, MoveEntry, EntryTable, EntryOf, Profile, FavouriteFood } from './types';
+import { MAX_FAVOURITES } from './types';
 import type { MomigPlusStatus, BebigPlusStatus } from './plans';
 import { ID_FIELD } from './types';
 import { guessTimezone } from './time';
@@ -287,6 +288,20 @@ export function updateSettings(patch: Partial<Omit<Settings, 'user_id' | 'update
 /** Today's gentle moment on this phone (offset = "Another one" taps). Yesterday's state doesn't carry over. */
 export const gentleDay = (day: string, s: State = state): GentleDay => s.gentle?.day === day ? s.gentle : { day, offset: 0, hidden: false };
 export function setGentleDay(day: string, patch: Partial<Omit<GentleDay, 'day'>>) { setMeta('gentle', { ...gentleDay(day), ...patch, day }); }
+
+// ---------------- Food favourites (kept with her settings, so they reach her other phones) ----------------
+const favKey = (name: string) => name.trim().toLowerCase();
+export const favourites = (s: State = state): FavouriteFood[] => mySettings(s)?.favourite_foods ?? [];
+export const isFavourite = (name: string, s: State = state) => favourites(s).some(f => favKey(f.name) === favKey(name));
+/** Adds or updates a favourite (newest first). Returns false when the list is full. */
+export function saveFavourite(f: FavouriteFood): boolean {
+  const name = f.name.trim().slice(0, 120); if (!name) return false;
+  const rest = favourites().filter(x => favKey(x.name) !== favKey(name));
+  if (rest.length >= MAX_FAVOURITES) return false;
+  updateSettings({ favourite_foods: [{ name, kcal: f.kcal ?? null, portion: f.portion ?? null }, ...rest] });
+  return true;
+}
+export function removeFavourite(name: string) { updateSettings({ favourite_foods: favourites().filter(x => favKey(x.name) !== favKey(name)) }); }
 
 export function setMomigPlus(st: MomigPlusStatus | null) { setMeta('momigPlus', st); }
 /** Her Bebig link on this phone, only if it was made by the account signed in now. */

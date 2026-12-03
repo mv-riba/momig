@@ -1,0 +1,7 @@
+"id","fdc_id","seq_num","amount","measure_unit_id","portion_description","modifier","gram_weight"
+"20","1","1","1","9999","1 medium (7"" to 7-7/8"" long)","","118"
+"21","1","2","1","9999","1 cup, sliced","","150"
+"22","2","2","1","9999","1 cup","","240"
+"23","2","3","1","9999","Quantity not specified","","240"
+"24","4","1","1","1000","","sliced","150"
+"25","3","1","1","9999","1 slice","","60"
