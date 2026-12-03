@@ -1,10 +1,10 @@
-// A day with the month calendar above it, like Bebig's Calendar screen: pick a day on the calendar, see its summary
-// tiles (only for what she logged), everything logged that day (tap to change or remove) and chips to add to it.
-// Used as the Week tab's Calendar view and as the page that opens when she taps a day in the Week view.
+// The day view, like Bebig's Calendar screen: the month calendar above, the day's summary tiles (only for what she
+// logged), everything logged that day (tap to change or remove), and buttons to add food, water or movement to that
+// day, for the trackers she has switched on. Opens from the Week tab; its calendar card is also the Calendar view.
 import React, { useEffect, useState } from 'react';
 import { useMe, useNav } from '../ui/me';
 import { Page } from '../ui/ui';
-import { IBack, IChevron, IFood, IWater, IMove, IPlus } from '../ui/icons';
+import { IBack, IChevron, IFood, IWater, IMove } from '../ui/icons';
 import { Timeline } from './Today';
 import { dayData, timeline, kcalOf, glassesOf, litresOf, minutesOf, monthGrid, dayMarks, firstLoggedDay, type DayData } from '../lib/calc';
 import { todayKey, addDays, formatDateKey, parseKey, monthName } from '../lib/time';
@@ -32,10 +32,11 @@ type Kind = 'food' | 'water' | 'move';
 const TRACK = { food: 'track_food', water: 'track_water', move: 'track_move' } as const;
 const KIND_LABEL = { food: 'Food', water: 'Water', move: 'Movement' };
 
-function CalendarCard({ sel, onSelect }: { sel: string; onSelect: (k: string) => void }) {
+/** The month calendar. With `sel` (the day view), the picked day is filled in; without (the Week tab), a tap opens a day. */
+export function CalendarCard({ sel, onSelect }: { sel?: string; onSelect: (k: string) => void }) {
   const me = useMe()!; const s = me.settings; const tz = s.timezone; const today = todayKey(tz);
-  const [view, setView] = useState(() => { const { y, m } = parseKey(sel); return { y, m }; });
-  useEffect(() => { const { y, m } = parseKey(sel); setView(v => (v.y === y && v.m === m ? v : { y, m })); }, [sel]);
+  const [view, setView] = useState(() => { const { y, m } = parseKey(sel ?? today); return { y, m }; });
+  useEffect(() => { if (!sel) return; const { y, m } = parseKey(sel); setView(v => (v.y === y && v.m === m ? v : { y, m })); }, [sel]);
   const start = parseKey(historyStart(me.all, tz, today)); const t = parseKey(today);
   const idx = view.y * 12 + view.m - 1;
   const move = (d: number) => setView(v => { const i = v.y * 12 + v.m - 1 + d; return { y: Math.floor(i / 12), m: (i % 12) + 1 }; });
@@ -51,7 +52,7 @@ function CalendarCard({ sel, onSelect }: { sel: string; onSelect: (k: string) =>
       <div className="cal-grid" role="grid" aria-label={`${monthName(view.m)} ${view.y}`}>
         {WD.map(d => <span key={d} className="cal-wd" aria-hidden="true">{d}</span>)}
         {monthGrid(view.y, view.m).flat().map((k, i) => k ? (
-          <button key={k} role="gridcell" aria-selected={k === sel} disabled={k > today}
+          <button key={k} role="gridcell" aria-selected={sel ? k === sel : undefined} disabled={k > today}
             aria-label={`${formatDateKey(k)}${marks.get(k)?.size ? `, ${kinds.filter(x => marks.get(k)!.has(x)).map(x => KIND_LABEL[x].toLowerCase()).join(', ')} logged` : ''}`}
             className={`cal-day ${k === sel ? 'sel' : ''} ${k === today ? 'today' : ''} ${k > today ? 'future' : ''}`} onClick={() => onSelect(k)}>
             <span className="cal-num">{parseKey(k).d}</span>
@@ -60,7 +61,8 @@ function CalendarCard({ sel, onSelect }: { sel: string; onSelect: (k: string) =>
         ) : <span key={'e' + i} />)}
       </div>
       {kinds.length > 0 && <div className="cal-key" aria-hidden="true">{kinds.map(x => <span key={x}><i className={`dot dot-${x}`} />{KIND_LABEL[x]}</span>)}</div>}
-      {(view.y !== t.y || view.m !== t.m || sel !== today) && <button className="link small center-block" onClick={() => { onSelect(today); setView({ y: t.y, m: t.m }); }}>Return to today</button>}
+      {sel ? (view.y !== t.y || view.m !== t.m || sel !== today) && <button className="link small center-block" onClick={() => { onSelect(today); setView({ y: t.y, m: t.m }); }}>Return to today</button>
+        : (view.y !== t.y || view.m !== t.m) && <button className="link small center-block" onClick={() => setView({ y: t.y, m: t.m })}>Back to this month</button>}
     </div>
   );
 }
@@ -90,25 +92,24 @@ export function DayView({ sel, onSelect }: { sel: string; onSelect: (k: string) 
   const s = me.settings; const tz = s.timezone; const today = todayKey(tz);
   const d = dayData(me.all, sel, tz); const items = timeline(d, s).reverse(); // a day reads morning to evening
   const none = !s.track_food && !s.track_water && !s.track_move;
-  const date = formatDateKey(sel);
-  const heading = sel === today ? `Today · ${date}` : sel === addDays(today, -1) ? `Yesterday · ${date}` : date;
   return <>
     <CalendarCard sel={sel} onSelect={onSelect} />
-    <div className="sec-head"><h2>{heading}</h2></div>
     <SummaryTiles d={d} s={s} />
     {items.length ? <Timeline items={items} tz={tz} />
       : <div className="empty small"><strong>Nothing logged</strong>{none ? 'Switch a tracker on in Settings to add entries.' : 'Missed something? You can add it now.'}</div>}
-    {!none && <div className="add-row" aria-label="Add entry for this day">
-      {s.track_food && <button className="chip" onClick={() => nav.openLog('food', undefined, sel)}><IPlus size={14} /> Food</button>}
-      {s.track_water && <button className="chip" onClick={() => nav.openLog('water', undefined, sel)}><IPlus size={14} /> Water</button>}
-      {s.track_move && <button className="chip" onClick={() => nav.openLog('move', undefined, sel)}><IPlus size={14} /> Movement</button>}
+    {!none && <div className="add-row" aria-label="Add to this day">
+      {s.track_food && <button className="btn soft small" onClick={() => nav.openLog('food', undefined, sel)}><IFood size={18} />Add food</button>}
+      {s.track_water && <button className="btn soft small" onClick={() => nav.openLog('water', undefined, sel)}><IWater size={18} />Add water</button>}
+      {s.track_move && <button className="btn soft small" onClick={() => nav.openLog('move', undefined, sel)}><IMove size={18} />Add movement</button>}
     </div>}
     {!!items.length && <p className="tiny muted center">Tap an entry to change or remove it.</p>}
   </>;
 }
 
-/** Opened from the Week view: the same calendar and day, as a page. */
+/** The day view, opened from the Week tab (a bar or a day on the calendar). Picking another day on its calendar moves to it. */
 export function DayPage({ dayKey, onBack }: { dayKey: string; onBack: () => void }) {
   const [sel, setSel] = useState(dayKey);
-  return <Page title="Calendar" onBack={onBack}><DayView sel={sel} onSelect={setSel} /></Page>;
+  const me = useMe(); const today = me ? todayKey(me.settings.timezone) : dayKey;
+  const title = sel === today ? `Today, ${formatDateKey(sel, 'short')}` : sel === addDays(today, -1) ? `Yesterday, ${formatDateKey(sel, 'short')}` : formatDateKey(sel);
+  return <Page title={title} onBack={onBack}><DayView sel={sel} onSelect={setSel} /></Page>;
 }
