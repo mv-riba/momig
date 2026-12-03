@@ -35,22 +35,64 @@ export function portionText(f: Pick<DbFood, 'kcal100' | 'portion'>, size: Size):
 }
 
 // ---------- search ----------
-const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
+const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
 const words = (s: string) => norm(s).split(/[^a-z0-9]+/).filter(Boolean);
 /** Simple plural folding so "bananas" finds "Banana" and "eggs" finds "Egg". */
-const stem = (w: string) => (w.length > 3 && w.endsWith('es') && !w.endsWith('ses') ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+const stem = (w: string) => (w.length > 3 && w.endsWith('ies') ? w.slice(0, -3) + 'y' : w.length > 4 && /(ches|shes|oes)$/.test(w) ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
 
-/** Foods whose words start with every word she typed; the best first: name starts with it, then fewer words. */
+/** USDA names are American; she may type British or international words. Each maps to words USDA uses. */
+export const SYNONYMS: Record<string, string[]> = {
+  porridge: ['oatmeal'], yoghurt: ['yogurt'], crisp: ['chip'], biscuit: ['cookie', 'cracker'], courgette: ['zucchini'],
+  aubergine: ['eggplant'], prawn: ['shrimp'], mince: ['ground'], coriander: ['cilantro'], rocket: ['arugula'],
+  jam: ['jelly', 'jam'], sweet: ['candy'], muesli: ['granola', 'muesli'],
+  semi: ['reduced'], skimmed: ['nonfat', 'skim'], mangetout: ['snow'], beetroot: ['beet'], swede: ['rutabaga'],
+  'spring onion': ['scallion', 'green onion'], squash: ['juice'], fizzy: ['soft drink', 'soda'], aubergines: ['eggplant'],
+};
+/** Words USDA uses for the generic, everyday version of a food. "NFS" = not further specified. */
+const PLAIN = /\bplain\b|\braw\b|\bcooked\b|\bboiled\b|\bscrambled\b|\bregular\b/i;
+/** Typed as-is, these mean something else in USDA names (an apple "crisp" is a pudding), so only the USDA word is searched. */
+export const REPLACE: Record<string, string[]> = { crisps: ['chip'], chips: ['french', 'fried'] };
+/** A few staples where USDA's list holds many near-equal versions: the most usual one first. */
+const COMMON = /^(Bread, (white|whole wheat)\b|Egg, whole, (boiled|fried|scrambled)|Fish, salmon, (baked|cooked)|Milk, (whole|reduced fat|low fat)\b)/;
+const STOP = new Set(['with', 'and', 'of', 'a', 'an', 'the', 'on', 'in', 'some', 'my']);
+
+/** The name to show: USDA's "NFS" (not further specified) is jargon, so it goes. */
+export const displayName = (name: string) => name.replace(/,\s*NFS(?=,|$)/g, '').replace(/\bNFS\b/g, 'unspecified').trim();
+
+function alternatives(query: string): string[][] {
+  // each typed word, or a known two-word phrase, becomes a set of alternatives (all must be matched)
+  let q = norm(query).trim();
+  const groups: string[][] = [];
+  for (const phrase of Object.keys(SYNONYMS).filter(k => k.includes(' '))) if (q.includes(phrase)) { groups.push([phrase, ...SYNONYMS[phrase]].map(x => x.split(' ')[0])); q = q.replace(phrase, ' '); }
+  for (const raw of words(q)) {
+    if (STOP.has(raw)) continue;
+    if (REPLACE[raw]) { groups.push(REPLACE[raw]); continue; }
+    if (raw === 'toast' && !/french|melba|shrimp/.test(q)) { groups.push(['toasted']); continue; } // British toast = toasted bread
+    const w = stem(raw); groups.push([w, ...(SYNONYMS[w] ?? [])].map(stem));
+  }
+  return groups;
+}
+
+/** Foods whose words start with every word she typed (or a synonym); the plain, everyday food first. */
 export function searchFoods(foods: DbFood[], query: string, max = 8): DbFood[] {
-  const q = words(query).map(stem); if (!q.length) return [];
+  const q = alternatives(query); if (!q.length) return [];
+  const all = rank(foods, q, max);
+  // "toast with butter" → nothing has every word, so fall back to the first word ("toast") rather than nothing
+  return all.length || q.length === 1 ? all : rank(foods, q.slice(0, 1), max);
+}
+function rank(foods: DbFood[], q: string[][], max: number): DbFood[] {
   const scored: { f: DbFood; s: number }[] = [];
   for (const f of foods) {
     const w = words(f.name).map(stem);
-    if (!q.every(t => w.some(x => x.startsWith(t)))) continue;
-    let s = w.length;                                   // shorter, plainer names first ("Banana, raw" before "Banana bread…")
-    if (w[0]?.startsWith(q[0])) s -= 10;                // the main word first
-    if (w[0] === q[0]) s -= 5;
-    if (/\braw\b|\bcooked\b|\bboiled\b|plain/i.test(f.name)) s -= 1;
+    if (!q.every(alts => alts.some(t => w.some(x => x.startsWith(t))))) continue;
+    const head = words(f.name.split(',')[0]).map(stem);            // "Egg" in "Egg, whole, boiled"
+    let s = w.length;                                              // shorter names first
+    if (q[0].some(t => w[0]?.startsWith(t))) s -= 10;              // the main word first
+    if (head.length === 1 && q[0].includes(head[0])) s -= 6;       // "Egg, …" before "Egg burrito"
+    if (PLAIN.test(f.name)) s -= 4;                                // the everyday version
+    if (COMMON.test(f.name)) s -= 3;
+    // USDA's generic "not further specified" version of a food ("Fish, salmon, NFS"), not of a dish ("Egg foo yung, NFS")
+    if (/,\s*NFS(,|$)/.test(f.name)) s -= head.length === 1 ? 12 : 2;
     scored.push({ f, s });
   }
   return scored.sort((a, b) => a.s - b.s || a.f.name.length - b.f.name.length || a.f.name.localeCompare(b.f.name)).slice(0, max).map(x => x.f);
@@ -59,7 +101,12 @@ export function searchFoods(foods: DbFood[], query: string, max = 8): DbFood[] {
 // ---------- USDA FoodData Central → compact file ----------
 // The file in public/: { v: 1, source, foods: [[name, kcal100, portionLabel | null, grams | null], …] }
 export type UsdaFile = { v: 1; source: string; foods: [string, number, string | null, number | null][] };
-export const USDA_ENERGY_IDS = ['1008', '2047', '2048']; // Energy (kcal); Atwater general / specific (Foundation foods)
+// Energy (kcal): FDC id 1008 (FNDDS files use its nutrient number, 208); Atwater general / specific (Foundation foods)
+export const USDA_ENERGY_IDS = ['1008', '208', '2047', '2048'];
+const MAIN_ENERGY = new Set(['1008', '208']);
+export const isMainEnergy = (id: string) => MAIN_ENERGY.has(id);
+/** Foods for babies are Bebig's business, not hers. */
+export const notForHer = (name: string) => /^(baby food|infant formula|milk, human)\b/i.test(name);
 
 /** The typical portion for a food from FDC's food_portion rows (FNDDS: "Quantity not specified" where there is one). */
 export function pickPortion(rows: { seq_num?: string; amount?: string; portion_description?: string; modifier?: string; unit?: string; gram_weight?: string }[]): { label: string; grams: number } | null {

@@ -4,7 +4,7 @@ import { useMe, type Me } from '../ui/me';
 import { routineById, LEVEL_LABEL } from '../lib/routines';
 import { FEELS } from './Exercises';
 import { addEntry, updateEntry, deleteEntry, restoreEntry, getState, useStore, favourites, isFavourite, saveFavourite, removeFavourite } from '../lib/store';
-import { builtInFoods, searchFoods, portionOf, portionText, SIZES, type DbFood, type Size } from '../lib/fooddb';
+import { builtInFoods, searchFoods, portionOf, portionText, displayName, SIZES, type DbFood, type Size } from '../lib/fooddb';
 import { searchPackaged } from '../lib/off';
 import { IStar } from '../ui/icons';
 import { QUICK_PICKS } from '../lib/foods';
@@ -68,7 +68,7 @@ function FoodForm({ me, id, onDone }: { me: Me; id?: string; onDone: () => void 
   const found = typing ? searchFoods(db, q, 6) : [];
 
   const fill = (n: string, c: number | null, src: FoodSource) => { setName(n); setKcal(c != null ? String(c) : ''); setSource(src); setPicked(null); setErr(null); };
-  const choose = (f: DbFood) => { setPicked(f); setName(f.brand ? `${f.name} (${f.brand})` : f.name); setSource(f.from); setSize('medium'); if (!hide) setKcal(String(portionOf(f, 'medium').kcal)); setErr(null); };
+  const choose = (f: DbFood) => { setPicked(f); setName(f.brand ? `${f.name} (${f.brand})` : displayName(f.name)); setSource(f.from); setSize('medium'); if (!hide) setKcal(String(portionOf(f, 'medium').kcal)); setErr(null); };
   const resize = (z: Size) => { setSize(z); if (picked && !hide) setKcal(String(portionOf(picked, z).kcal)); };
   /** One tap: a favourite or yesterday's food is logged now, with Undo. The sheet stays open for the rest of the meal. */
   const quickLog = (f: { name: string; kcal: number | null; portion?: Portion | null }, src: FoodSource) => {
@@ -144,7 +144,7 @@ function FoodForm({ me, id, onDone }: { me: Me; id?: string; onDone: () => void 
 
 function FoodRow({ f, hide, onPick }: { f: DbFood; hide: boolean; onPick: (f: DbFood) => void }) {
   return <button type="button" className="row tap" onClick={() => onPick(f)}>
-    <span className="row-main"><span className="row-title">{f.name}</span><span className="row-sub">{[f.brand, hide ? null : `about ${portionOf(f, 'medium').kcal} kcal for ${f.portion ? f.portion.label : '100 g'}`].filter(Boolean).join(' · ')}</span></span>
+    <span className="row-main"><span className="row-title">{displayName(f.name)}</span><span className="row-sub">{[f.brand, hide ? null : `about ${portionOf(f, 'medium').kcal} kcal for ${f.portion ? f.portion.label : '100 g'}`].filter(Boolean).join(' · ')}</span></span>
   </button>;
 }
 

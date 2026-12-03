@@ -1,7 +1,7 @@
 // Food databases: search, rough portions, the USDA converter and Open Food Facts results.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { searchFoods, portionOf, portionText, pickPortion, toUsdaFile, fromUsdaFile, type DbFood } from '../src/lib/fooddb.ts';
+import { searchFoods, portionOf, portionText, pickPortion, toUsdaFile, fromUsdaFile, displayName, type DbFood } from '../src/lib/fooddb.ts';
 import { fromOff } from '../src/lib/off.ts';
 // @ts-ignore: a plain .mjs script
 import { convertFolder, parseCsvLine } from '../scripts/usda-foods.mjs';
@@ -17,6 +17,23 @@ test('every word she types must start a word of the name; the plain food comes f
   assert.deepEqual(searchFoods(foods, 'oat milk').map(x => x.name), ['Oatmeal, regular or quick, made with milk']);
   assert.deepEqual(searchFoods(foods, '  '), []);
   assert.deepEqual(searchFoods(foods, 'pizza'), []);
+});
+
+test('British words find USDA’s American ones, and the generic food comes first', () => {
+  const us = [f('Oatmeal, NFS'), f('Oatmeal, multigrain'), f('Yogurt, NFS'), f('Shrimp, NFS'), f('Potato chips, NFS'), f('Crisp, apple'), f('Bread, white'), f('Bread, white, toasted'), f('French toast, plain'),
+    f('Fish, salmon, NFS'), f('Fish, salmon, raw'), f('Salmon salad'), f('Egg foo yung, NFS'), f('Egg, whole, boiled')];
+  const names = (q: string) => searchFoods(us, q).map(x => x.name);
+  assert.equal(names('porridge')[0], 'Oatmeal, NFS');
+  assert.equal(names('yoghurt')[0], 'Yogurt, NFS');
+  assert.equal(names('prawns')[0], 'Shrimp, NFS');
+  assert.deepEqual(names('crisps'), ['Potato chips, NFS'], 'not the apple crisp pudding');
+  assert.deepEqual(names('toast'), ['Bread, white, toasted']);
+  assert.deepEqual(names('french toast'), ['French toast, plain']);
+  assert.equal(names('toast with butter')[0], 'Bread, white, toasted', 'no match for every word: the first word');
+  assert.equal(names('salmon')[0], 'Fish, salmon, NFS');
+  assert.equal(names('egg')[0], 'Egg, whole, boiled', 'a dish’s NFS doesn’t win over the food');
+  assert.equal(displayName('Fish, salmon, NFS'), 'Fish, salmon');
+  assert.equal(displayName('Bread, reduced calorie, white or NFS, toasted'), 'Bread, reduced calorie, white or unspecified, toasted');
 });
 
 test('rough portions: small 0.6×, medium the typical portion, large 1.5×; kcal rounded to 5', () => {
@@ -50,6 +67,8 @@ test('the USDA converter keeps FNDDS and SR Legacy foods with energy, skips bran
   assert.ok(names.includes('Banana, raw') && names.includes('Bananas, raw') && names.includes('Water, tap'));
   assert.ok(!names.some(n => /Branded/.test(n)), 'branded foods are left to Open Food Facts');
   assert.ok(!names.includes('No energy listed'));
+  assert.ok(names.includes('Soup, vegetable'), 'FNDDS files store energy under its nutrient number, 208');
+  assert.ok(!names.includes('Baby food, apples'), 'foods for babies are left out');
   const oats = fromUsdaFile(file).find(x => x.name.startsWith('Oatmeal'))!;
   assert.deepEqual([oats.kcal100, oats.portion], [102, { label: 'a typical portion', grams: 240 }]);
   const sr = file.foods.find(x => x[0] === 'Bananas, raw')!;

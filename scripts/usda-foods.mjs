@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
-import { pickPortion, tidyName, toUsdaFile, USDA_ENERGY_IDS } from '../src/lib/fooddb.ts';
+import { pickPortion, tidyName, toUsdaFile, USDA_ENERGY_IDS, isMainEnergy, notForHer } from '../src/lib/fooddb.ts';
 
 /** Minimal CSV line parser (FDC quotes every field; commas and "" inside quotes). */
 export function parseCsvLine(line) {
@@ -43,8 +43,8 @@ export async function convertFolder(dir) {
   for await (const r of rows(path.join(dir, 'food_nutrient.csv'))) {
     const f = foods.get(r.fdc_id); if (!f || !USDA_ENERGY_IDS.includes(r.nutrient_id)) continue;
     const v = Number(r.amount); if (!Number.isFinite(v)) continue;
-    // Energy (1008) wins over the Atwater values when both are there
-    if (f.kcal100 == null || r.nutrient_id === '1008') f.kcal100 = v;
+    // Energy (1008 / 208) wins over the Atwater values when both are there
+    if (f.kcal100 == null || isMainEnergy(r.nutrient_id)) f.kcal100 = v;
   }
   const units = new Map();
   for await (const r of rows(path.join(dir, 'measure_unit.csv'))) units.set(r.id, r.name);
@@ -52,7 +52,7 @@ export async function convertFolder(dir) {
     const f = foods.get(r.fdc_id); if (f) f.portions.push({ ...r, unit: units.get(r.measure_unit_id) });
   }
   const types = new Set([...foods.values()].map(f => f.type));
-  const list = [...foods.values()].filter(f => f.kcal100 != null && f.name).map(f => ({ name: f.name, kcal100: f.kcal100, portion: pickPortion(f.portions) }));
+  const list = [...foods.values()].filter(f => f.kcal100 != null && f.name && !notForHer(f.name)).map(f => ({ name: f.name, kcal100: f.kcal100, portion: pickPortion(f.portions) }));
   return { list, types: [...types] };
 }
 
