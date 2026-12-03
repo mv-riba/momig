@@ -2,10 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { useMe, useNav } from '../ui/me';
 import { SwitchRow, Field, Row, Disclaimer, useConfirm, useToast, Note } from '../ui/ui';
 import { IFood, IWater, IMove, IChevron } from '../ui/icons';
-import { updateSettings, updateName, signOut, deleteAccount, isRemote, useStore } from '../lib/store';
+import { PlusBadge } from '../ui/plus';
+import { disconnectBebig } from '../lib/bebig';
+import { updateSettings, updateName, signOut, deleteAccount, isRemote, useStore, myBebigLink } from '../lib/store';
 import { syncNow, syncDiagnostics, lastSyncError } from '../lib/sync';
 import { guessTimezone, isValidTimezone } from '../lib/time';
-import { config } from '../lib/config';
 
 /** A number box that saves when she leaves it (or presses Enter), within limits; blank allowed when `optional`. */
 function NumberSetting({ label, hint, value, min, max, optional, onSave, placeholder }: { label: string; hint?: string; value: number | null; min: number; max: number; optional?: boolean; onSave: (v: number | null) => void; placeholder?: string }) {
@@ -23,6 +24,7 @@ function NumberSetting({ label, hint, value, min, max, optional, onSave, placeho
 
 export function Settings() {
   const me = useMe(); const nav = useNav(); const confirm = useConfirm(); const toast = useToast();
+  const bebig = useStore(s => myBebigLink(s));
   const lastSynced = useStore(s => s.lastSyncedAt); const waiting = useStore(s => s.outbox.length);
   const [name, setName] = useState(me?.name ?? '');
   const [diag, setDiag] = useState<string | null>(null);
@@ -32,7 +34,7 @@ export function Settings() {
   const del = async () => {
     const ok = await confirm({ title: 'Delete your account?', text: 'This permanently deletes your account and everything you’ve logged in Momig, on every device. It can’t be undone.', ok: 'Delete everything', danger: true, typeWord: 'DELETE' });
     if (!ok) return;
-    try { await deleteAccount(); } catch (e: any) { toast(e?.message || 'Couldn’t delete the account. Check your connection and try again.'); }
+    try { await disconnectBebig(); await deleteAccount(); } catch (e: any) { toast(e?.message || 'Couldn’t delete the account. Check your connection and try again.'); }
   };
   return (
     <>
@@ -73,6 +75,7 @@ export function Settings() {
         <h2>Movement</h2>
         <div className="card list">
           <Row title="Gentle exercises" sub="Short routines, and one suggestion a day on Today" onClick={() => nav.push({ name: 'exercises' })} right={<IChevron size={18} />} />
+          <Row title={<>Walks from Bebig <PlusBadge /></>} sub={bebig ? (bebig.needs_sign_in ? 'Sign in to Bebig again' : `Connected as ${bebig.email}`) : 'Walks you log in Bebig appear here too'} onClick={() => nav.push({ name: 'bebig' })} right={<IChevron size={18} />} />
           <SwitchRow title="Offer me a little more when I’m ready" sub="Only after you say a routine felt like you could do a bit more. Momig asks first and never changes anything on its own." checked={!!s.offer_more} onChange={v => updateSettings({ offer_more: v })} />
         </div>
       </>}
@@ -93,10 +96,11 @@ export function Settings() {
       {diag && <div className="diag"><pre>{diag}</pre></div>}
       <button className="btn soft block" onClick={async () => {
         if (waiting && !(await confirm({ title: 'Sign out now?', text: `${waiting} change${waiting === 1 ? ' hasn’t' : 's haven’t'} synced yet. Signing out removes ${waiting === 1 ? 'it' : 'them'} from this phone. Go online and wait a moment to keep ${waiting === 1 ? 'it' : 'them'}.`, ok: 'Sign out anyway', danger: true }))) return;
+        await disconnectBebig(); // ends the Bebig session too (the device is wiped either way)
         signOut();
       }}>Sign out</button>
       <button className="btn danger block" onClick={del}>Delete account</button>
-      <p className="tiny muted center">Momig {config.version} · MVR Studios</p>
+      <p className="tiny muted center">Momig · MVR Studios</p>
       <Disclaimer long />
     </>
   );

@@ -102,6 +102,13 @@ function MoveForm({ me, id, onDone }: { me: Me; id?: string; onDone: () => void 
     else { addEntry('move', { kind, minutes: m, at }); toast('Nice, movement logged'); }
     onDone();
   };
+  if (cur?.source === 'bebig') return (
+    <>
+      <p style={{ margin: 0 }}><strong>Pram walk</strong> <span className="muted small">· {cur.minutes} min at {formatTime(cur.at, tz)}</span></p>
+      <p className="muted small">From Bebig. To change it, change it in Bebig and it updates here. Removing it here only removes it from Momig.</p>
+      <DeleteButton table="move" id={cur.move_id} label="Walk" onDone={onDone} />
+    </>
+  );
   return (
     <form onSubmit={save} style={{ display: 'contents' }}>
       {routine ? <>

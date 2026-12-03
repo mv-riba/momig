@@ -33,7 +33,7 @@ export function timeline(d: DayData, s: Pick<Settings, 'track_food' | 'track_wat
   const items: TimelineItem[] = [];
   if (s.track_food) for (const f of d.food) items.push({ kind: 'food', id: f.food_id, at: f.at, title: f.name, sub: s.hide_numbers ? 'Food' : f.kcal != null ? `${f.kcal} kcal` : 'Food' });
   if (s.track_water) for (const w of d.water) items.push({ kind: 'water', id: w.water_id, at: w.at, title: 'Glass of water', sub: `${w.ml} ml` });
-  if (s.track_move) for (const m of d.move) items.push({ kind: 'move', id: m.move_id, at: m.at, title: routineById(m.routine_id)?.title ?? moveLabel(m.kind), sub: m.routine_id ? `Gentle exercise · ${m.minutes} min` : `${m.minutes} min` });
+  if (s.track_move) for (const m of d.move) items.push({ kind: 'move', id: m.move_id, at: m.at, title: routineById(m.routine_id)?.title ?? moveLabel(m.kind), sub: m.routine_id ? `Gentle exercise · ${m.minutes} min` : m.source === 'bebig' ? `${m.minutes} min · from Bebig` : `${m.minutes} min` });
   return items.sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id));
 }
 

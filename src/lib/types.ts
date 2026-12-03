@@ -34,6 +34,8 @@ export interface MoveEntry extends EntryBase {
   move_id: string; kind: MoveKind; minutes: number;
   // a finished gentle exercise routine (absent on other movement)
   routine_id?: string | null; level?: Level | null; feel?: Feel | null;
+  // 'bebig': a walk brought in from Bebig (0003). Its move_id is the Bebig entry's id, so it's never imported twice.
+  source?: 'bebig' | null;
 }
 
 export type EntryTable = 'food' | 'water' | 'move';

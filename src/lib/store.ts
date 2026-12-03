@@ -9,6 +9,7 @@
 import { useSyncExternalStore, useRef } from 'react';
 import type { Persist } from './idb';
 import type { Settings, FoodEntry, WaterEntry, MoveEntry, EntryTable, EntryOf, Profile } from './types';
+import type { MomigPlusStatus, BebigPlusStatus } from './plans';
 import { ID_FIELD } from './types';
 import { guessTimezone } from './time';
 
@@ -33,11 +34,24 @@ export interface State {
   saveError: string | null;      // IndexedDB refused a save (shown as a warning)
   reauth: string | null;         // the server session ended: sign in again (nothing on the device is lost)
   gentle: GentleDay | null;      // today's gentle moment on this phone: "Another one" taps and "Not today"
+  momigPlus: MomigPlusStatus | null; // last plus_status() from the server
+  bebig: BebigLink | null;       // "Walks from Bebig" on this phone (lib/bebig.ts); wiped on sign-out like everything else
+}
+/** Device-only link to her Bebig account. One-way: Momig only reads her own walks; nothing is written to Bebig. */
+export interface BebigLink {
+  momig_user_id: string;         // the Momig account that connected it (another account on this phone never uses it)
+  user_id: string; email: string;
+  access_token: string; refresh_token: string; expires_at: number;
+  needs_sign_in: boolean;        // the Bebig session ended: sign in to Bebig again (walks already brought in stay)
+  tracker_ids: string[];         // her Bebig "How long" trackers that count as walks
+  cursor: { ts: string; id: string } | null; // where the last import got to, in Bebig's (server_updated_at, extra_id) order
+  last_import_at: string | null; last_error: string | null;
+  plus: BebigPlusStatus | null;
 }
 /** Device-only and per day: a new day starts fresh. */
 export interface GentleDay { day: string; offset: number; hidden: boolean }
 
-const META_KEYS = ['session', 'profiles', 'settings', 'outbox', 'failed', 'lastSyncedAt', 'accounts', 'gentle'] as const;
+const META_KEYS = ['session', 'profiles', 'settings', 'outbox', 'failed', 'lastSyncedAt', 'accounts', 'gentle', 'momigPlus', 'bebig'] as const;
 type MetaKey = typeof META_KEYS[number];
 
 export const uuid = () => (crypto as any).randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
@@ -47,7 +61,7 @@ export const nowIso = () => new Date().toISOString();
 
 const empty = (): State => ({
   loaded: false, session: null, profiles: {}, settings: {}, food: {}, water: {}, move: {}, outbox: [], failed: [],
-  lastSyncedAt: null, initialPullDone: false, accounts: {}, saveError: null, reauth: null, gentle: null,
+  lastSyncedAt: null, initialPullDone: false, accounts: {}, saveError: null, reauth: null, gentle: null, momigPlus: null, bebig: null,
 });
 
 let state: State = empty();
@@ -73,7 +87,7 @@ export async function initStore(p: Persist, beforeReady?: () => void) {
     food: loaded.food || {}, water: loaded.water || {}, move: loaded.move || {},
     session: meta.session ?? null, profiles: meta.profiles ?? {}, settings: meta.settings ?? {},
     outbox: meta.outbox ?? [], failed: meta.failed ?? [], lastSyncedAt: meta.lastSyncedAt ?? null, accounts: meta.accounts ?? {},
-    gentle: meta.gentle ?? null,
+    gentle: meta.gentle ?? null, momigPlus: meta.momigPlus ?? null, bebig: meta.bebig ?? null,
   };
   beforeReady?.(); // e.g. start sync, so cloud sign-in is set up before any screen can use it
   emit();
@@ -273,6 +287,12 @@ export function updateSettings(patch: Partial<Omit<Settings, 'user_id' | 'update
 /** Today's gentle moment on this phone (offset = "Another one" taps). Yesterday's state doesn't carry over. */
 export const gentleDay = (day: string, s: State = state): GentleDay => s.gentle?.day === day ? s.gentle : { day, offset: 0, hidden: false };
 export function setGentleDay(day: string, patch: Partial<Omit<GentleDay, 'day'>>) { setMeta('gentle', { ...gentleDay(day), ...patch, day }); }
+
+export function setMomigPlus(st: MomigPlusStatus | null) { setMeta('momigPlus', st); }
+/** Her Bebig link on this phone, only if it was made by the account signed in now. */
+export const myBebigLink = (s: State = state): BebigLink | null => (s.bebig && s.bebig.momig_user_id === currentUserId(s) ? s.bebig : null);
+export function setBebigLink(link: BebigLink | null) { setMeta('bebig', link); }
+export function patchBebigLink(patch: Partial<BebigLink>) { if (state.bebig) setMeta('bebig', { ...state.bebig, ...patch }); }
 
 export function updateName(display_name: string) {
   const uid = currentUserId(); if (!uid) return;
