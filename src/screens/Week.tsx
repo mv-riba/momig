@@ -1,12 +1,12 @@
-// The Week tab: her history, as a week (bars, Monday to Sunday) or a month calendar. Both go back as far as she has
-// logged; tapping a day opens it, to see, change or add entries.
+// The Week tab: her history, as a week (bars, Monday to Sunday) or a month calendar with the picked day below it
+// (as in Bebig). Both go back as far as she has logged (at least 3 months); tapping a day in the week opens it.
 import React, { useState } from 'react';
 import { useMe, useNav } from '../ui/me';
 import { Disclaimer, Row } from '../ui/ui';
 import { IHeart, IBack, IChevron } from '../ui/icons';
-import { week, smallWins, mondayOf, weekLabel, monthGrid, dayMarks, firstLoggedDay, dayData, type WeekDay } from '../lib/calc';
-import { formatDateKey, todayKey, addDays, parseKey, monthName } from '../lib/time';
-import { daySummary, dayTitle } from './Day';
+import { week, smallWins, mondayOf, weekLabel, dayData, type WeekDay } from '../lib/calc';
+import { formatDateKey, todayKey, addDays, parseKey } from '../lib/time';
+import { daySummary, dayTitle, DayView, historyStart } from './Day';
 
 type View = 'week' | 'calendar';
 const VIEW_KEY = 'momig:history-view';
@@ -45,12 +45,10 @@ export function Week() {
   const me = useMe(); const nav = useNav();
   const [view, setViewState] = useState<View>(readView);
   const [weeksBack, setWeeksBack] = useState(0);
-  const [monthsBack, setMonthsBack] = useState(0);
+  const [calDay, setCalDay] = useState<string | null>(null); // the day picked in the Calendar view (today until she picks one)
   if (!me) return null;
   const s = me.settings; const tz = s.timezone; const today = todayKey(tz);
-  // as far back as she has logged, and at least 3 months (to add something she forgot)
-  const logged = firstLoggedDay(me.all, tz); const floor = addDays(today, -91);
-  const first = logged && logged < floor ? logged : floor;
+  const first = historyStart(me.all, tz, today);
   const setView = (v: View) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* */ } };
   const openDay = (key: string) => nav.push({ name: 'day', key });
   const none = !s.track_food && !s.track_water && !s.track_move;
@@ -65,7 +63,7 @@ export function Week() {
       {none && <div className="empty small">Nothing is being tracked, so there’s nothing to show. That’s fine.</div>}
       {!none && (view === 'week'
         ? <WeekView weeksBack={weeksBack} setWeeksBack={setWeeksBack} first={first} today={today} onDay={openDay} />
-        : <CalendarView monthsBack={monthsBack} setMonthsBack={setMonthsBack} first={first} today={today} onDay={openDay} />)}
+        : <CalendarView sel={calDay ?? today} setSel={setCalDay} />)}
       <Disclaimer />
     </>
   );
@@ -94,34 +92,6 @@ function WeekView({ weeksBack, setWeeksBack, first, today, onDay }: { weeksBack:
   </>;
 }
 
-const WD = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-function CalendarView({ monthsBack, setMonthsBack, first, today, onDay }: { monthsBack: number; setMonthsBack: (n: number) => void; first: string; today: string; onDay: (k: string) => void }) {
-  const me = useMe()!; const s = me.settings; const tz = s.timezone;
-  const t = parseKey(today); const idx = t.y * 12 + (t.m - 1) - monthsBack;
-  const y = Math.floor(idx / 12), m = (idx % 12) + 1;
-  const f = parseKey(first);
-  const marks = dayMarks(me.all, tz, s);
-  const rows = monthGrid(y, m);
-  return <>
-    <Stepper label={`${monthName(m)}${y !== t.y ? ` ${y}` : ''}`} prevOff={idx <= f.y * 12 + (f.m - 1)} nextOff={monthsBack === 0}
-      onPrev={() => setMonthsBack(monthsBack + 1)} onNext={() => setMonthsBack(monthsBack - 1)} prevLabel="Month before" nextLabel="Month after" />
-    <div className="card cal" role="grid" aria-label={`${monthName(m)} ${y}`}>
-      <div className="cal-row cal-head" role="row">{WD.map(w => <span key={w} role="columnheader">{w}</span>)}</div>
-      {rows.map((r, i) => <div key={i} className="cal-row" role="row">{r.map((key, j) => {
-        if (!key) return <span key={j} className="cal-cell blank" role="gridcell" />;
-        const mk = marks.get(key); const future = key > today;
-        return (
-          <button key={key} role="gridcell" className={`cal-cell ${key === today ? 'today' : ''}`} disabled={future} onClick={() => onDay(key)}
-            aria-label={`${formatDateKey(key)}${mk?.size ? `: ${[...mk].join(', ')} logged` : ''}`}>
-            <span>{parseKey(key).d}</span>
-            <span className="cal-dots" aria-hidden="true">{(['food', 'water', 'move'] as const).filter(k => mk?.has(k)).map(k => <i key={k} className={`dot-${k}`} />)}</span>
-          </button>
-        );
-      })}</div>)}
-    </div>
-    <div className="cal-key small muted" aria-hidden="true">
-      {s.track_food && <span><i className="dot-food" />Food</span>}{s.track_water && <span><i className="dot-water" />Water</span>}{s.track_move && <span><i className="dot-move" />Movement</span>}
-    </div>
-    <p className="tiny muted center">Tap a day to see it, change something or add what you forgot.</p>
-  </>;
+function CalendarView({ sel, setSel }: { sel: string; setSel: (k: string) => void }) {
+  return <DayView sel={sel} onSelect={setSel} />;
 }
