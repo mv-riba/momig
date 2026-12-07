@@ -1,0 +1,43 @@
+{
+  "packageId": "app.momig",
+  "host": "momig.app",
+  "name": "Momig",
+  "launcherName": "Momig",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#FCF4F5",
+  "themeColorDark": "#FCF4F5",
+  "navigationColor": "#FCF4F5",
+  "navigationColorDark": "#FCF4F5",
+  "navigationDividerColor": "#FCF4F5",
+  "navigationDividerColorDark": "#FCF4F5",
+  "backgroundColor": "#FCF4F5",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://momig.app/icon-splash-512.png",
+  "maskableIconUrl": "https://momig.app/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 400,
+  "signingKey": {
+    "path": "./upload.keystore",
+    "alias": "upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://momig.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://momig.app/",
+  "minSdkVersion": 24,
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "appVersion": "1.0.0"
+}

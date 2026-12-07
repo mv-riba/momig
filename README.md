@@ -47,7 +47,8 @@ Same as Bebig, with the lessons from Bebig's QA applied from day one.
 3. **GitHub Pages**: Settings → Pages → Source "GitHub Actions", custom domain `momig.app`, Enforce HTTPS. Add a "Protect main" ruleset as in Bebig (PRs required, the "build" check must pass).
 4. **DNS at Namecheap**: `A` records for the apex to GitHub Pages (185.199.108.153, .109.153, .110.153, .111.153) and a `CNAME` for `www` → `mv-riba.github.io`.
 5. **Walks from Bebig**: in Cloudflare → Turnstile → Bebig's widget, add `momig.app` to its hostnames, so the Bebig security check works on Momig's "Connect Bebig" form. `momig.config.json` → `bebig` holds Bebig's public URL, publishable key and site key.
-6. Later: the Bubblewrap TWA (package `app.momig`) with `assetlinks.json`, the Play listing, and the DPIA.
+6. **Android**: the Bubblewrap TWA (package `app.momig`) is set up in `android/`; see [android/README.md](android/README.md) for the upload key, building and `assetlinks.json`.
+7. Later: the Play listing and the DPIA.
 
 `momig.config.json` holds the Supabase URL and the public (publishable) key; env vars `MOMIG_SUPABASE_URL` / `MOMIG_SUPABASE_ANON_KEY` override it. Every push to `main` tests, type-checks, builds and deploys.
 
