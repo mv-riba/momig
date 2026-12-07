@@ -44,8 +44,8 @@ Don't upload those to Play.
 ## Digital Asset Links
 
 `public/.well-known/assetlinks.json` tells Android that momig.app trusts this app, so it opens full-screen without a
-browser bar. The upload key is listed; **add the Play App Signing key once
-the app exists in Play Console, or the copy from Play shows a browser address bar.** It must list the SHA-256 fingerprint of every
+browser bar. The upload key and Play's app signing keys are listed. If a copy from Play still shows the bar, see point 3.
+It must list the SHA-256 fingerprint of every
 key that signs installs:
 
 1. the upload key (printed by the "Upload key" step of a signed run), for APKs installed straight from CI;
