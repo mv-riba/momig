@@ -6,7 +6,7 @@ import { PlusBadge, PlusLock, PlusNote } from '../ui/plus';
 import { Captcha } from '../ui/Captcha';
 import { useStore, myBebigLink } from '../lib/store';
 import { connectBebig, disconnectBebig, fetchTrackers, chooseTrackers, importWalks, walkAccess, bebigConfigured, type BebigTracker } from '../lib/bebig';
-import { BUNDLE_LINE, lastIncludedDay } from '../lib/plans';
+import { lastIncludedDay } from '../lib/plans';
 import { config } from '../lib/config';
 
 export function BebigWalksPage({ onBack }: { onBack: () => void }) {
@@ -26,7 +26,7 @@ export function BebigWalksPage({ onBack }: { onBack: () => void }) {
         {acc.by === 'bundle' && <PlusNote>Included in your Bebig + Momig bundle.</PlusNote>}
         {acc.by === 'bebig_plus' && <PlusNote>Included in your Bebig Plus.</PlusNote>}
         {!acc.allowed && <PlusLock title={link ? 'Walks from Bebig are paused' : 'Walks from Bebig'}
-          text={`${link ? 'New walks come across again with' : 'This comes with'} Bebig Plus, or the Bebig + Momig bundle (${BUNDLE_LINE}). Momig Plus on its own doesn’t include it.${link ? ' Walks already here stay.' : ''}`} />}
+          text={`${link ? 'New walks come across again with' : 'This comes with'} Bebig Plus, or the Bebig + Momig bundle. Momig Plus on its own doesn’t include it.${link ? ' Walks already here stay.' : ''}`} />}
 
         {!link ? <ConnectForm defaultEmail={me.email} />
           : link.needs_sign_in ? <><Note kind="soft">Your Bebig sign-in has ended. Sign in again to keep bringing in walks. Walks already here stay.</Note><ConnectForm defaultEmail={link.email} again /></>

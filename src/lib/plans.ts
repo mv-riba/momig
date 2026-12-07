@@ -11,13 +11,6 @@
 
 export type Feature = 'bebig_walks';
 
-export const PRICES = {
-  momig: { monthly: '€2.99', yearly: '€29.90' },
-  bundle: { monthly: '€3.99', yearly: '€39.90' },
-  yearly_note: '2 months free',
-};
-export const BUNDLE_LINE = `${PRICES.bundle.monthly} a month, or ${PRICES.bundle.yearly} a year (${PRICES.yearly_note})`;
-
 /** Momig's plus_status() (supabase/migrations/0001_init.sql), cached on the device. */
 export interface MomigPlusStatus {
   plus: boolean; early_access: boolean; early_access_until: string | null;
