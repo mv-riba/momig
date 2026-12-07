@@ -216,8 +216,6 @@ input::placeholder { color: #A8959C; }
 .plus-lock { background: var(--plus-xl); border-color: var(--plus-l); display: flex; flex-direction: column; gap: .5rem; }
 .plus-lock header { display: flex; align-items: center; gap: .5rem; } .plus-lock h3 { flex: 1; margin: 0; }
 .plus-lock p { margin: 0; }
-.plus-link { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; }
-.plus-link svg { color: var(--plus); }
 .plus-note { display: flex; align-items: flex-start; gap: .5rem; margin: .5rem 0; }
 .plus-note .badge { margin-left: 0; flex: none; margin-top: 1px; }
 .check-row input { width: 1.25rem; height: 1.25rem; accent-color: var(--sage-d); flex: none; }
