@@ -41,10 +41,11 @@ The run uploads `momig-<version>-<run>.aab` (for Play Console) and an `.apk` for
 Without the secrets, and on pull requests, it signs with a throwaway key and names the files `…-TEST-UNSIGNABLE…`.
 Don't upload those to Play.
 
-## Digital Asset Links (not added yet)
+## Digital Asset Links
 
 `public/.well-known/assetlinks.json` tells Android that momig.app trusts this app, so it opens full-screen without a
-browser bar. **Until it is live, the app shows a browser address bar.** It must list the SHA-256 fingerprint of every
+browser bar. The upload key is listed; **add the Play App Signing key once
+the app exists in Play Console, or the copy from Play shows a browser address bar.** It must list the SHA-256 fingerprint of every
 key that signs installs:
 
 1. the upload key (printed by the "Upload key" step of a signed run), for APKs installed straight from CI;

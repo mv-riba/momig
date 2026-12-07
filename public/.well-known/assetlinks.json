@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.momig",
+      "sha256_cert_fingerprints": [
+        "5C:E1:C6:7D:8B:95:7C:1B:27:94:2C:99:21:FC:44:BB:20:C1:8A:20:33:24:43:94:62:F7:23:67:57:25:0C:9D"
+      ]
+    }
+  }
+]
